@@ -433,6 +433,24 @@ if [[ ! -x "$train_script_abs" ]]; then
   exit 1
 fi
 
+# The replay artifact describes the source search and frozen validation budget.
+if [[ -n "$candidate_input" ]]; then
+  replay_config="$(python3 - "$candidate_input" <<'SNAPSHOT'
+import json
+import sys
+
+with open(sys.argv[1]) as source:
+    snapshot = json.load(source)
+training, validation = snapshot["training"], snapshot["validation"]
+print(snapshot["candidate"]["difficulty"], ",".join(map(str, snapshot["evolutionSeeds"])),
+      training["populationSize"], training["generations"], training["gamesPerCandidate"],
+      validation["roundsPerGame"], validation["gamesPerCandidate"])
+SNAPSHOT
+)"
+  read -r difficulty seed_list population_size generations games_per_candidate rounds_per_game ab_validation_games_per_candidate <<< "$replay_config"
+  profile="frozen-candidate"
+fi
+
 timestamp="$(date '+%Y%m%d-%H%M%S')"
 run_dir="$output_root_abs/$timestamp"
 log_path="$run_dir/train_bot_tuning.log"
@@ -500,6 +518,7 @@ print_config() {
   echo "show_progress=$show_progress"
   echo "output_root=$output_root_abs"
   echo "train_script=$train_script_abs"
+  echo "candidate_input=$candidate_input"
   echo "extra_train_args_count=${#extra_train_args[@]}"
 }
 
@@ -665,6 +684,7 @@ write_comparison_table \
   echo "ab_validation_games_per_candidate=$ab_validation_games_per_candidate"
   echo "show_progress=$show_progress"
   echo "train_script=$train_script_abs"
+  echo "candidate_input=$candidate_input"
   echo "artifacts_dir=$run_dir"
   echo "command_file=$command_path"
   echo "log_file=$log_path"
