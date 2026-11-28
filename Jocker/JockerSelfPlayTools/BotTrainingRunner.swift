@@ -338,6 +338,9 @@ struct BotTrainingRunner {
             let seeds = invocation.abValidationHoldoutSeedList.isEmpty ? snapshot.finalSeeds : invocation.abValidationHoldoutSeedList
             guard !seeds.isEmpty else { throw RunnerError.message("Supply --ab-validation-holdout-seed-list for this development snapshot.") }
             try snapshot.validate(finalSeeds: seeds)
+            print("mode=frozenCandidate")
+            print("difficulty=\(snapshot.candidate.difficulty.rawValue)")
+            print("abValidationPrimarySeeds=\(snapshot.selectionSeeds)")
             print("abValidationHoldoutSeeds=\(seeds)")
             logABValidationSet(label: "holdout", seeds: seeds, baseTuning: snapshot.opponent,
                                tunedTuning: snapshot.candidate, config: snapshot.validation)
@@ -417,7 +420,7 @@ struct BotTrainingRunner {
             mutationMagnitude: 0.0,
             selectionPoolRatio: 0.5,
             useFullMatchRules: config.useFullMatchRules,
-            rotateCandidateAcrossSeats: config.rotateCandidateAcrossSeats,
+            rotateCandidateAcrossSeats: true,
             fitnessWinRateWeight: config.fitnessWinRateWeight,
             fitnessScoreDiffWeight: config.fitnessScoreDiffWeight,
             fitnessUnderbidLossWeight: config.fitnessUnderbidLossWeight,
@@ -639,19 +642,15 @@ struct BotTrainingRunner {
             print("ensembleAverageBestNoTrumpControlUnderbidLoss=\(fmt(average(seedRuns.map { $0.result.bestAverageNoTrumpControlUnderbidLoss })))")
             print("ensembleAverageBestPremiumAssistLoss=\(fmt(average(seedRuns.map { $0.result.bestAveragePremiumAssistLoss })))")
             print("ensembleAverageBestPremiumPenaltyTargetLoss=\(fmt(average(seedRuns.map { $0.result.bestAveragePremiumPenaltyTargetLoss })))")
-            print("ensembleAverageBestPremiumCaptureRate=\(fmt(average(seedRuns.map { $0.result.bestPremiumCaptureRate })))")
-            print("ensembleAverageBestBlindSuccessRate=\(fmt(average(seedRuns.map { $0.result.bestBlindSuccessRate })))")
-            print("ensembleAverageBestJokerWishWinRate=\(fmt(average(seedRuns.map { $0.result.bestJokerWishWinRate })))")
-            print("ensembleAverageBestEarlyJokerSpendRate=\(fmt(average(seedRuns.map { $0.result.bestEarlyJokerSpendRate })))")
-            print("ensembleAverageBestPenaltyTargetRate=\(fmt(average(seedRuns.map { $0.result.bestPenaltyTargetRate })))")
-            print("ensembleAverageBestBidAccuracyRate=\(fmt(average(seedRuns.map { $0.result.bestBidAccuracyRate })))")
-            print("ensembleAverageBestOverbidRate=\(fmt(average(seedRuns.map { $0.result.bestOverbidRate })))")
-            print("ensembleAverageBestBlindBidRateBlock4=\(fmt(average(seedRuns.map { $0.result.bestBlindBidRateBlock4 })))")
-            print("ensembleAverageBestAverageBlindBidSize=\(fmt(average(seedRuns.map { $0.result.bestAverageBlindBidSize })))")
-            print("ensembleAverageBestBlindBidWhenBehindRate=\(fmt(average(seedRuns.map { $0.result.bestBlindBidWhenBehindRate })))")
-            print("ensembleAverageBestBlindBidWhenLeadingRate=\(fmt(average(seedRuns.map { $0.result.bestBlindBidWhenLeadingRate })))")
-            print("ensembleAverageBestEarlyLeadWishJokerRate=\(fmt(average(seedRuns.map { $0.result.bestEarlyLeadWishJokerRate })))")
-            print("ensembleAverageBestLeftNeighborPremiumAssistRate=\(fmt(average(seedRuns.map { $0.result.bestLeftNeighborPremiumAssistRate })))")
+            for name in selectedRun.result.bestEvents.keys.sorted() {
+                var total = BotSelfPlayEvolutionEngine.EventCount()
+                for run in seedRuns {
+                    if let count = run.result.bestEvents[name] { total.add(count.numerator, of: count.denominator) }
+                }
+                let label = name.prefix(1).uppercased() + name.dropFirst()
+                print("ensembleAverageBest\(label)=\(total.rate.map(fmt) ?? "N/A")")
+                print("ensemble.events.\(name)=\(total.numerator)/\(total.denominator)")
+            }
         }
         print("selectedSeed=\(selectedRun.seed)")
         print("baselineFitness=\(fmt(selectedRun.result.baselineFitness))")
@@ -682,32 +681,19 @@ struct BotTrainingRunner {
         print("bestAveragePremiumAssistLoss=\(fmt(selectedRun.result.bestAveragePremiumAssistLoss))")
         print("baselineAveragePremiumPenaltyTargetLoss=\(fmt(selectedRun.result.baselineAveragePremiumPenaltyTargetLoss))")
         print("bestAveragePremiumPenaltyTargetLoss=\(fmt(selectedRun.result.bestAveragePremiumPenaltyTargetLoss))")
-        print("baselinePremiumCaptureRate=\(fmt(selectedRun.result.baselinePremiumCaptureRate))")
-        print("bestPremiumCaptureRate=\(fmt(selectedRun.result.bestPremiumCaptureRate))")
-        print("baselineBlindSuccessRate=\(fmt(selectedRun.result.baselineBlindSuccessRate))")
-        print("bestBlindSuccessRate=\(fmt(selectedRun.result.bestBlindSuccessRate))")
-        print("baselineJokerWishWinRate=\(fmt(selectedRun.result.baselineJokerWishWinRate))")
-        print("bestJokerWishWinRate=\(fmt(selectedRun.result.bestJokerWishWinRate))")
-        print("baselineEarlyJokerSpendRate=\(fmt(selectedRun.result.baselineEarlyJokerSpendRate))")
-        print("bestEarlyJokerSpendRate=\(fmt(selectedRun.result.bestEarlyJokerSpendRate))")
-        print("baselinePenaltyTargetRate=\(fmt(selectedRun.result.baselinePenaltyTargetRate))")
-        print("bestPenaltyTargetRate=\(fmt(selectedRun.result.bestPenaltyTargetRate))")
-        print("baselineBidAccuracyRate=\(fmt(selectedRun.result.baselineBidAccuracyRate))")
-        print("bestBidAccuracyRate=\(fmt(selectedRun.result.bestBidAccuracyRate))")
-        print("baselineOverbidRate=\(fmt(selectedRun.result.baselineOverbidRate))")
-        print("bestOverbidRate=\(fmt(selectedRun.result.bestOverbidRate))")
-        print("baselineBlindBidRateBlock4=\(fmt(selectedRun.result.baselineBlindBidRateBlock4))")
-        print("bestBlindBidRateBlock4=\(fmt(selectedRun.result.bestBlindBidRateBlock4))")
-        print("baselineAverageBlindBidSize=\(fmt(selectedRun.result.baselineAverageBlindBidSize))")
-        print("bestAverageBlindBidSize=\(fmt(selectedRun.result.bestAverageBlindBidSize))")
-        print("baselineBlindBidWhenBehindRate=\(fmt(selectedRun.result.baselineBlindBidWhenBehindRate))")
-        print("bestBlindBidWhenBehindRate=\(fmt(selectedRun.result.bestBlindBidWhenBehindRate))")
-        print("baselineBlindBidWhenLeadingRate=\(fmt(selectedRun.result.baselineBlindBidWhenLeadingRate))")
-        print("bestBlindBidWhenLeadingRate=\(fmt(selectedRun.result.bestBlindBidWhenLeadingRate))")
-        print("baselineEarlyLeadWishJokerRate=\(fmt(selectedRun.result.baselineEarlyLeadWishJokerRate))")
-        print("bestEarlyLeadWishJokerRate=\(fmt(selectedRun.result.bestEarlyLeadWishJokerRate))")
-        print("baselineLeftNeighborPremiumAssistRate=\(fmt(selectedRun.result.baselineLeftNeighborPremiumAssistRate))")
-        print("bestLeftNeighborPremiumAssistRate=\(fmt(selectedRun.result.bestLeftNeighborPremiumAssistRate))")
+        for (prefix, events, components) in [
+            ("baseline", selectedRun.result.baselineEvents, selectedRun.result.baselineContributions),
+            ("best", selectedRun.result.bestEvents, selectedRun.result.bestContributions)
+        ] {
+            for (name, count) in events.sorted(by: { $0.key < $1.key }) {
+                let label = name.prefix(1).uppercased() + name.dropFirst()
+                print("\(prefix)\(label)=\(count.rate.map(fmt) ?? "N/A")")
+                print("\(prefix).events.\(name)=\(count.numerator)/\(count.denominator)")
+            }
+            for (name, contribution) in components.sorted(by: { $0.key < $1.key }) {
+                print("\(prefix).contribution.\(name)=\(fmt(contribution))")
+            }
+        }
         print("generationBestFitness=[\(selectedRun.result.generationBestFitness.map(fmt).joined(separator: ", "))]")
         print("finalAverageDistanceToElite=\(fmt(selectedRun.result.finalAverageDistanceToElite))")
         print("finalAveragePairwiseDistance=\(fmt(selectedRun.result.finalAveragePairwiseDistance))")
@@ -891,7 +877,7 @@ struct BotTrainingRunner {
         }
     }
 
-    private static func parse(arguments: [String]) throws -> Invocation {
+    static func parse(arguments: [String]) throws -> Invocation {
         var invocation = Invocation()
         var index = 0
         while index < arguments.count {
@@ -1293,7 +1279,14 @@ struct BotTrainingRunner {
             index += 1
         }
 
-        if invocation.candidateInput == nil {
+        if invocation.candidateInput != nil {
+            // Replay uses the frozen scoring contract and opponent.
+            for index in stride(from: 0, to: arguments.count, by: 2) {
+                guard ["--candidate-input", "--ab-validation-holdout-seed-list"].contains(arguments[index]) else {
+                    throw RunnerError.message("Replay cannot override " + arguments[index])
+                }
+            }
+        } else {
             if invocation.selectionOnly && !invocation.abValidationHoldoutSeedList.isEmpty {
                 throw RunnerError.message("--selection-only conflicts with a final panel")
             }

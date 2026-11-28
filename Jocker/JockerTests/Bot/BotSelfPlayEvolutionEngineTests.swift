@@ -28,6 +28,31 @@ final class BotSelfPlayEvolutionEngineTests: XCTestCase {
         XCTAssertNotEqual(seed, BotSelfPlayEvolutionEngine.deriveEvaluationSeed(baseSeed: 123, generationIndex: 0, gameIndex: 1))
     }
 
+    func testSeedValidationUsesFinalArgumentsRegardlessOfOptionOrder() throws {
+        XCTAssertThrowsError(try ToolBotTrainingRunner.parse(arguments: ["--ab-validation-holdout-seed-list", "47", "--seed-list", "47,49"]))
+        XCTAssertThrowsError(try ToolBotTrainingRunner.parse(arguments: ["--ab-validation-seed-list", "12,12"]))
+        XCTAssertThrowsError(try ToolBotTrainingRunner.parse(arguments: ["--seed-list", "1,,2"]))
+        let invocation = try ToolBotTrainingRunner.parse(arguments: ["--seed-list", "47", "--ab-validation-seed-list", "48",
+            "--ab-validation-holdout-seed-list", "49"])
+        XCTAssertEqual(invocation.abValidationPrimarySeeds, [48])
+        XCTAssertEqual(invocation.abValidationHoldoutSeedList, [49])
+    }
+
+    func testTiedGenerationRetainsIncumbentAndCountsOnlyDistinctEvaluations() {
+        let config = ToolBotTuning.SelfPlayEvolutionConfig(populationSize: 4, generations: 4,
+            gamesPerCandidate: 1, roundsPerGame: 1, playerCount: 3, cardsPerRoundRange: 1...1,
+            useFullMatchRules: false, earlyStoppingPatience: 2, tuneTurnStrategy: false,
+            tuneBidding: false, tuneTrumpSelection: false, tuneRankingPolicy: false,
+            tuneRolloutPolicy: false, tuneOpponentModelingPolicy: false)
+        let base = ToolBotTuning(difficulty: .hard)
+        let result = ToolBotTuning.evolveViaSelfPlay(baseTuning: base, config: config, seed: 41)
+        XCTAssertEqual(result.bestTuning, BotSelfPlayEvolutionEngine.tuning(byApplying: .identity, to: base))
+        XCTAssertEqual(result.improvement, 0)
+        XCTAssertEqual(result.completedGenerations, 2)
+        XCTAssertTrue(result.stoppedEarly)
+        XCTAssertEqual(result.simulatedGames, 2 * 3)
+    }
+
     func testFrozenCandidateReplaysBothDirectionsAndRejectsReusedSeeds() throws {
         let config = ToolBotTuning.SelfPlayEvolutionConfig(gamesPerCandidate: 1, roundsPerGame: 2,
             playerCount: 3, cardsPerRoundRange: 1...3, useFullMatchRules: false)

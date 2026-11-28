@@ -400,6 +400,7 @@ rounds_per_game="${rounds_per_game:-$profile_rounds_per_game}"
 ab_validation_games_per_candidate="${ab_validation_games_per_candidate:-$profile_ab_validation_games_per_candidate}"
 
 require_seed_list "$seed_list" "--seed-list"
+require_seed_list "$selection_seed_list" "--selection-seed-list"
 if [[ -n "$holdout_seed_list" ]]; then
   require_seed_list "$holdout_seed_list" "--holdout-seed-list"
 fi
@@ -489,6 +490,7 @@ print_config() {
   echo "profile=$profile"
   echo "difficulty=$difficulty"
   echo "seed_list=$seed_list"
+  echo "selection_seed_list=$selection_seed_list"
   echo "holdout_seed_list=$holdout_seed_list"
   echo "population_size=$population_size"
   echo "generations=$generations"
@@ -568,6 +570,13 @@ best_final_fitness="$(extract_metric 'bestFinalFitness' "$log_path" 2>/dev/null 
 ab_primary_seeds_line="$(extract_metric 'abValidationPrimarySeeds' "$log_path" 2>/dev/null || true)"
 ab_holdout_seeds_line="$(extract_metric 'abValidationHoldoutSeeds' "$log_path" 2>/dev/null || true)"
 
+if [[ -n "$ab_holdout_seeds_line" ]]; then
+  holdout_seed_list="$(printf '%s' "$ab_holdout_seeds_line" | tr -d '[] ')"
+fi
+if [[ -n "$ab_primary_seeds_line" ]]; then
+  selection_seed_list="$(printf '%s' "$ab_primary_seeds_line" | tr -d '[] ')"
+fi
+
 extract_ab_section "primary" "$log_path" "$primary_section_path"
 extract_ab_section "holdout" "$log_path" "$holdout_section_path"
 write_ab_metrics_file "primary" "$primary_section_path" "$primary_metrics_path"
@@ -627,6 +636,7 @@ write_comparison_table \
   echo "profile=$profile"
   echo "difficulty=$difficulty"
   echo "seed_list=$seed_list"
+  echo "selection_seed_list=$selection_seed_list"
   echo "holdout_seed_list=$holdout_seed_list"
   echo "population_size=$population_size"
   echo "generations=$generations"

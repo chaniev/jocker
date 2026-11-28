@@ -415,6 +415,8 @@ extension BotSelfPlayEvolutionEngine {
             finalGenerationsWithoutImprovement: finalGenerationsWithoutImprovement,
             lastMeaningfulImprovementGeneration: lastMeaningfulStagnationImprovementGeneration,
             isStagnating: isStagnating,
+            baselineEvents: baselineBreakdown.events, bestEvents: bestBreakdown.events,
+            baselineContributions: baselineBreakdown.contributions, bestContributions: bestBreakdown.contributions,
             simulatedGames: simulatedGames,
             effectiveBiddingValues: effectiveBiddingValues,
             evaluationSeconds: evaluationSeconds
@@ -580,6 +582,8 @@ extension BotSelfPlayEvolutionEngine {
             finalGenerationsWithoutImprovement: 0,
             lastMeaningfulImprovementGeneration: 0,
             isStagnating: false,
+            baselineEvents: baselineBreakdown.events, bestEvents: baselineBreakdown.events,
+            baselineContributions: baselineBreakdown.contributions, bestContributions: baselineBreakdown.contributions,
             simulatedGames: baselineResult.candidateSummary.evaluationsCount,
             evaluationSeconds: [baselineResult.elapsedSeconds]
         )

@@ -563,8 +563,7 @@ extension BotSelfPlayEvolutionEngine {
     }
 
     /// Чистая единица работы: оценка одного кандидата по заданным сидам без общего mutable state.
-    /// Вход: tuning кандидата, индекс поколения, индекс кандидата, base seeds, неизменяемый config.
-    /// Выход: CandidateEvaluationResult (fitness + aggregated metrics + summary). Сиды выводятся детерминированно из (generationIndex, candidateIndex, gameIndex, seatRotationIndex).
+    /// A generation shares the same deals across all candidates and seat rotations.
     static func evaluateCandidate(
         candidateTuning: BotTuning,
         opponentTuning: BotTuning,

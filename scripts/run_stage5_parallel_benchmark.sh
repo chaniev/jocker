@@ -113,7 +113,7 @@ run_one 4
 extract_metrics_block() {
   local log="$1"
   {
-    grep -E '^((baseline|best)(Fitness|LegacyFitness|PrimaryFitness|GuardrailPenalty|FinalFitness|WinRate|AverageScoreDiff|AverageUnderbidLoss|AverageTrumpDensityUnderbidLoss|AverageNoTrumpControlUnderbidLoss|AveragePremiumAssistLoss|AveragePremiumPenaltyTargetLoss|PremiumCaptureRate|BlindSuccessRate|JokerWishWinRate|EarlyJokerSpendRate|PenaltyTargetRate|BidAccuracyRate|OverbidRate|BlindBidRateBlock4|AverageBlindBidSize|BlindBidWhenBehindRate|BlindBidWhenLeadingRate|EarlyLeadWishJokerRate|LeftNeighborPremiumAssistRate)=|generationBestFitness=|improvement=|generationCount=|completedGenerations=|stoppedEarly=)' "$log" || true
+    grep -E '^((baseline|best)\.(contribution|events)\.|(baseline|best)(Fitness|LegacyFitness|PrimaryFitness|GuardrailPenalty|FinalFitness|WinRate|AverageScoreDiff|AverageUnderbidLoss|AverageTrumpDensityUnderbidLoss|AverageNoTrumpControlUnderbidLoss|AveragePremiumAssistLoss|AveragePremiumPenaltyTargetLoss|PremiumCaptureRate|BlindSuccessRate|JokerWishWinRate|EarlyJokerSpendRate|PenaltyTargetRate|BidAccuracyRate|OverbidRate|BlindBidRateBlock4|AverageBlindBidSize|BlindBidWhenBehindRate|BlindBidWhenLeadingRate|EarlyLeadWishJokerRate|LeftNeighborPremiumAssistRate)=|generationBestFitness=|improvement=|generationCount=|completedGenerations=|stoppedEarly=)' "$log" || true
   } | LC_ALL=C sort
 }
 

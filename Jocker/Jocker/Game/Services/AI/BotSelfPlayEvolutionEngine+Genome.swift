@@ -147,7 +147,7 @@ extension BotSelfPlayEvolutionEngine {
         private var state: UInt64
 
         init(seed: UInt64) {
-            state = seed == 0 ? 0xA409_3822_299F_31D0 : seed
+            state = seed
         }
 
         mutating func next() -> UInt64 {

@@ -135,8 +135,9 @@ extension BotSelfPlayEvolutionEngine {
         /// Разрешить эволюции менять joker declaration utility.
         let tuneJokerDeclarationPolicy: Bool
         /// Разрешить эволюции менять фазовые множители (ranking / rollout / joker / blind).
-        let tuneBlindPhaseOnly: Bool
         let tunePhasePolicy: Bool
+        /// Enable the blind phase gene independently of the other phase genes.
+        let tuneBlindPhaseOnly: Bool
 
         init(
             runMode: RunMode = .evolution,
@@ -374,6 +375,10 @@ extension BotSelfPlayEvolutionEngine {
         let lastMeaningfulImprovementGeneration: Int
         let isStagnating: Bool
 
+        var baselineEvents: [String: EventCount] = [:]
+        var bestEvents: [String: EventCount] = [:]
+        var baselineContributions: [String: Double] = [:]
+        var bestContributions: [String: Double] = [:]
         var simulatedGames: Int = 0
         var effectiveBiddingValues: [[String: Int]] = []
         var evaluationSeconds: [TimeInterval] = []
