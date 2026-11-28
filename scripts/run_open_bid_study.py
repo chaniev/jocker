@@ -165,9 +165,7 @@ class Study:
         for start in range(0, len(pairs), batch_size):
             batch = pairs[start:start+batch_size]
             jobs = [("teacher", p, seat, t, m, count) for p in batch for t in TABLES for seat in SEATS for m in ("baseline", "teacher")]
-            if not all(self.match(*args).exists() for args in jobs):
-                if time.monotonic() >= deadline:
-                    break
+            if time.monotonic() < deadline and not all(self.match(*args).exists() for args in jobs):
                 self.jobs(jobs, deadline)
             for p in batch:
                 files = [self.match("teacher", p, s, t, m, count) for t in TABLES
