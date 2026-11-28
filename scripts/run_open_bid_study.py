@@ -2,7 +2,6 @@
 """Preregister and run the paired JCR-017 teacher study with the standalone Swift runner."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
-import hashlib
 import json
 import math
 import os

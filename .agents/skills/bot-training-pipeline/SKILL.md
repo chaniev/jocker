@@ -23,6 +23,7 @@ or changing bot/runner code does not trigger training automatically.
 | Full-match battle with early stop + A/B | `make bt-hard-fullgame-battle-esab` |
 | Pipeline smoke (compile/baseline/evolution) | `make training-pipeline-smoke` |
 | Baseline snapshot | `make bot-baseline` (or `-smoke`) |
+| Paired open-bid teacher study | `make bot-open-bid-study` |
 | A/B comparison | `make bot-compare` (or `-medium`/`-smoke`) |
 | Evolution scope validation | `make stage3-scope-validate` (+ `-medium`/`-smoke`) |
 | Parallel benchmark | `make stage5-benchmark` |
@@ -47,6 +48,12 @@ full-match (4-block, seat-rotated) profiles.
   To reproduce a final check, pass `--candidate-input <snapshot.json>` to
   `scripts/run_bot_ab_comparison_snapshot.sh`. An explicit `--holdout-seed-list`
   evaluates the frozen pair on another disjoint panel.
+
+For the open-bid study, `OPEN_BID_OUTPUT` selects the evidence directory. Reusing
+the directory resumes its frozen protocol and original time budget. Each result
+contains both the seat's match score and the per-bid block simulations. A single
+game can be replayed with `scripts/train_bot_tuning.sh --open-bid-study` using
+the mode, two seeds, seat, table, rollout count and output path.
 
 ## Acceptance gate for tuning replacement
 

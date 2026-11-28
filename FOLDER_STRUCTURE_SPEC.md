@@ -26,7 +26,7 @@ claims. Markdown links are also checked. All paths are relative to the repo root
   `./Jocker/Jocker.xcodeproj/xcshareddata/xcschemes/Jocker.xcscheme` is the shared scheme.
 - Training-only sources are `./Jocker/Jocker/Game/Services/AI/BotSelfPlayEvolutionEngine*.swift`,
   `./Jocker/Jocker/Game/Services/AI/BotTuning+SelfPlayEvolution.swift` and
-  `./Jocker/JockerSelfPlayTools/BotTrainingRunner.swift`. Their directory does not
+  `./Jocker/JockerSelfPlayTools/BotTrainingRunner*.swift`. Their directory does not
   imply app membership. Existing training-only concurrency is allowed; runtime
   sources shared with training retain app constraints.
 - Register Swift files in the appropriate Sources phases. Keep Xcode groups aligned

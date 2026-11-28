@@ -10,7 +10,7 @@ SHELL := /bin/bash
 	joker-pack joker-pack-all joker-pack-list joker-pack-dry \
 	stage4-phase-pack stage4-phase-pack-list stage4-phase-pack-dry \
 	stage6b-pack stage6b-pack-all stage6b-pack-list stage6b-pack-dry \
-	bot-baseline bot-baseline-smoke bot-baseline-list bot-baseline-dry \
+	bot-open-bid-study bot-baseline bot-baseline-smoke bot-baseline-list bot-baseline-dry \
 	bot-compare bot-compare-medium bot-compare-smoke bot-compare-list bot-compare-dry
 
 TRAIN_SCRIPT := ./scripts/train_bot_tuning.sh
@@ -90,6 +90,13 @@ stage6b-pack-list:
 
 stage6b-pack-dry:
 	@$(STAGE6B_RANKING_GUARDRAILS_SCRIPT) --dry-run
+
+OPEN_BID_OUTPUT ?= .derivedData/open-bid-runs/$(shell date +%Y%m%d-%H%M%S)
+OPEN_BID_WORKERS ?= 10
+OPEN_BID_MINUTES ?= 45
+
+bot-open-bid-study:
+	python3 scripts/run_open_bid_study.py --output "$(OPEN_BID_OUTPUT)" --workers "$(OPEN_BID_WORKERS)" --teacher-minutes "$(OPEN_BID_MINUTES)"
 
 bot-baseline:
 	@$(BOT_BASELINE_SCRIPT)
