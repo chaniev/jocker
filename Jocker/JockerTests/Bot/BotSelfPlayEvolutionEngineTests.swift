@@ -74,6 +74,27 @@ final class BotSelfPlayEvolutionEngineTests: XCTestCase {
         XCTAssertEqual(match.state.phase, .bidding)
     }
 
+    func testAutomaticNoTrumpReservesExactlyOneExposedJokerOutsideHands() throws {
+        typealias Engine = BotSelfPlayEvolutionEngine
+        let match = Engine.SimulationMatch(playerCount: 4, initialDealer: 0)
+        match.state.restore(players: match.state.players, block: .first, round: 7, dealer: 0, currentPlayer: 1, phase: .bidding)
+        let hand: [ToolCard] = [.joker, .regular(suit: .hearts, rank: .six), .regular(suit: .hearts, rank: .seven),
+            .regular(suit: .hearts, rank: .eight), .regular(suit: .hearts, rank: .nine), .regular(suit: .hearts, rank: .ten),
+            .regular(suit: .hearts, rank: .jack), .regular(suit: .hearts, rank: .queen)]
+        let observation = JockerSelfPlayTools.BotOpenBidObservation(hand: hand, trump: nil,
+            context: try XCTUnwrap(match.context(for: 1)), bids: [0, 0, 0, 0],
+            blind: [false, false, false, false], answered: [false, false, false, false])
+        var rng = Engine.SelfPlayRandomGenerator(seed: 4485)
+        for _ in 0..<8 {
+            let sampled = Engine.OpenBidTeacher.sampleHands(observation, using: &rng)
+            let all = sampled.flatMap { $0 }
+            XCTAssertEqual(sampled.map(\.count), [8, 8, 8, 8])
+            XCTAssertEqual(sampled[1], hand.sorted())
+            XCTAssertEqual(all.filter(\.isJoker).count, 1)
+            XCTAssertEqual(Set(all).count, 32)
+        }
+    }
+
     func testTeacherSettlesLastRoundIncludingZeroPremiumAndNeighborPenalty() throws {
         typealias Engine = BotSelfPlayEvolutionEngine
         typealias Result = JockerSelfPlayTools.RoundResult
