@@ -26,7 +26,7 @@ struct BotOpenBidObservation: Equatable {
          blind: [Bool], answered: [Bool]) {
         self.hand = hand.sorted()
         self.trump = trump
-        self.context = context
+        self.context = context.beforeOpenBid()
         self.declarations = (0..<context.playerCount).map { seat in
             guard bids.indices.contains(seat) else { return .pending }
             if blind.indices.contains(seat), blind[seat] { return .blind(bids[seat]) }

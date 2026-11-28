@@ -74,6 +74,43 @@ final class BotSelfPlayEvolutionEngineTests: XCTestCase {
         XCTAssertEqual(match.state.phase, .bidding)
     }
 
+    func testTeacherSettlesLastRoundIncludingZeroPremiumAndNeighborPenalty() throws {
+        typealias Engine = BotSelfPlayEvolutionEngine
+        typealias Result = JockerSelfPlayTools.RoundResult
+        let match = Engine.SimulationMatch(playerCount: 4, initialDealer: 0)
+        match.state.restore(players: match.state.players, block: .third, round: 7, dealer: 0, currentPlayer: 1, phase: .bidding)
+        // Only seat zero can still earn a premium. Its left neighbor has positive prior scores.
+        for cards in (2...8).reversed() {
+            match.scores.recordRoundResults([
+                Result(cardsInRound: cards, bid: 0, tricksTaken: 0, isBlind: false),
+                Result(cardsInRound: cards, bid: 0, tricksTaken: cards, isBlind: false),
+                Result(cardsInRound: cards, bid: 1, tricksTaken: 0, isBlind: false),
+                Result(cardsInRound: cards, bid: 1, tricksTaken: 0, isBlind: false)
+            ])
+        }
+        let obs = JockerSelfPlayTools.BotOpenBidObservation(hand: [.regular(suit: .diamonds, rank: .six)], trump: nil,
+            context: try XCTUnwrap(match.context(for: 0)), bids: [0, 1, 1, 1],
+            blind: Array(repeating: false, count: 4), answered: [false, true, true, true])
+        let estimate = Engine.OpenBidTeacher(seed: 7, rollouts: 1).estimate(obs, baseline: 0, match: match)
+        let startingMargin = Engine.OpenBidTeacher.margin(match.scores.totalScoresIncludingCurrentBlock, seat: 0)
+        var sawPremium = false
+        for item in estimate.alternatives {
+            let taken = Int(item.meanTricks)
+            let direct = JockerSelfPlayTools.ScoreManager(playerCount: 4)
+            direct.restore(completedBlocks: [], currentRounds: match.scores.currentBlockRoundResults,
+                           inProgress: nil, inProgressBlock: nil, inProgressRound: nil)
+            // The other three have the same final bid and all lost premium eligibility;
+            // their total is independent of which opponent took this last trick.
+            direct.recordRoundResults([Result(cardsInRound: 1, bid: item.bid, tricksTaken: taken, isBlind: false),
+                Result(cardsInRound: 1, bid: 1, tricksTaken: 1 - taken, isBlind: false),
+                Result(cardsInRound: 1, bid: 1, tricksTaken: 0, isBlind: false), Result(cardsInRound: 1, bid: 1, tricksTaken: 0, isBlind: false)])
+            let block = direct.finalizeBlock(blockNumber: 3)
+            sawPremium = sawPremium || block.zeroPremiumPlayerIndices.contains(0)
+            XCTAssertEqual(item.meanMarginGain, Engine.OpenBidTeacher.margin(block.finalScores, seat: 0) - startingMargin, accuracy: 1e-8)
+        }
+        XCTAssertTrue(sawPremium)
+    }
+
     func testOneCardDistributionValuesZeroAboveOneAndPreservesBaselineOnTie() {
         typealias Teacher = BotSelfPlayEvolutionEngine.OpenBidTeacher
         let means = [0, 1].map { bid in

@@ -98,7 +98,7 @@ struct BotMatchContext: Equatable {
     let opponentPlayerIndices: [Int]
     let dealerIndex: Int
     let playerCount: Int
-    let round: RoundSnapshot?
+    private(set) var round: RoundSnapshot?
     let premium: PremiumSnapshot?
     let opponents: BotOpponentModel?
 
@@ -136,6 +136,13 @@ struct BotMatchContext: Equatable {
         self.round = round
         self.premium = premium
         self.opponents = opponents
+    }
+
+    /// Open bidding has its own declaration mask, including unanswered seats.
+    func beforeOpenBid() -> Self {
+        var publicContext = self
+        publicContext.round = nil
+        return publicContext
     }
 
     var blockNumber: Int {

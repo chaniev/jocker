@@ -9,6 +9,23 @@ import XCTest
 @testable import Jocker
 
 final class BotBiddingServiceTests: XCTestCase {
+    func testObservationMasksPendingValuesInBothSources() throws {
+        let state = GameState(playerCount: 4)
+        state.startGame(initialDealerIndex: 3)
+        let scores = ScoreManager(playerCount: 4)
+        func observe(_ pending: Int) throws -> BotOpenBidObservation {
+            state.setBid(pending, forPlayerAt: 3)
+            let context = try XCTUnwrap(BotMatchContextBuilder.build(gameState: state, scoreManager: scores,
+                playerIndex: 1, playerCount: 4))
+            return BotOpenBidObservation(hand: [.joker], trump: nil, context: context,
+                bids: [0, 0, 0, pending], blind: [false, false, true, false], answered: [true, false, true, false])
+        }
+        let first = try observe(0)
+        XCTAssertEqual(first, try observe(1))
+        XCTAssertEqual(first.declarations, [.open(0), .pending, .blind(0), .pending])
+        XCTAssertNil(first.context.round)
+    }
+
     /// Тестирует, что бот уважает запрет дилера на определённую ставку.
     /// Проверяет:
     /// - Возвращаемая ставка не равна запрещённой
