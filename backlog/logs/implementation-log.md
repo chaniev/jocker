@@ -33,3 +33,7 @@ tree 88d36b00d5e2918c56dfa39b61d1f548798d9973 совпал. Карточка и 
 ## 28.11.2026 — начало JCR-010
 
 По запросу владельца начата [JCR-010](../implementation/JCR-010-score-table-back-button.md) по [плану](../implementation-plans/JCR-010-score-table-back-button.plan.md) в ветке `codex/JCR-010-score-table-back-button`.
+
+## 28.11.2026 — завершение JCR-010
+
+Коммит `b47e562` интегрирован в main после полного harness. [Карточка и проверки](../done/2026-11-28/JCR-010-score-table-back-button.md#выполнение-и-проверка), [выполненный план](../done/2026-11-28/JCR-010-score-table-back-button.plan.md).
