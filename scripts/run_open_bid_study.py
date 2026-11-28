@@ -159,7 +159,8 @@ class Study:
         timer = self.root / "teacher-start.json"
         if not timer.exists():
             write(timer, {"started": time.time()})
-        deadline = time.monotonic() + read(timer)["started"] + self.protocol["teacherMinutes"] * 60 - time.time()
+        budget_end = read(timer)["started"] + self.protocol["teacherMinutes"] * 60
+        deadline = time.monotonic() + budget_end - time.time()
         batch_size = max(1, self.protocol["workers"] // 4)
         for start in range(0, len(pairs), batch_size):
             batch = pairs[start:start+batch_size]
@@ -169,7 +170,9 @@ class Study:
                     break
                 self.jobs(jobs, deadline)
             for p in batch:
-                if all(self.match("teacher", p, s, t, m, count).exists() for t in TABLES for s in SEATS for m in ("baseline","teacher")):
+                files = [self.match("teacher", p, s, t, m, count) for t in TABLES
+                         for s in SEATS for m in ("baseline", "teacher")]
+                if all(path.exists() and path.stat().st_mtime <= budget_end for path in files):
                     completed.append(p)
             print("Completed paired blocks", len(completed), "/", len(pairs), flush=True)
             if len(completed) != start + len(batch):
