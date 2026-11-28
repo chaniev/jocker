@@ -25,4 +25,4 @@
 
 ## 28.11.2026
 
-- Владелец продукта принял REQ-UI-004 в объёме [JCR-010](../../backlog/tasks-ready/JCR-010-score-table-back-button.md#история-решения). Задача переведена в `tasks-ready`.
+- Владелец продукта принял REQ-UI-004 в объёме [JCR-010](../../backlog/implementation/JCR-010-score-table-back-button.md#история-решения). Задача переведена в `tasks-ready`.

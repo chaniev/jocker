@@ -182,6 +182,7 @@
 		D4D200012F8011010037CA75 /* ScoreTableScrollOffsetResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D200022F8011010037CA75 /* ScoreTableScrollOffsetResolverTests.swift */; };
 		D4D300012F8012010037CA75 /* ScoreTableRowPresentationResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D300022F8012010037CA75 /* ScoreTableRowPresentationResolver.swift */; };
 		D4D400012F8013010037CA75 /* ScoreTableTapTargetResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D400022F8013010037CA75 /* ScoreTableTapTargetResolverTests.swift */; };
+		52169B8D6AC4494CAEC4931A /* ScoreTableViewControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF1DEEE4BDF049899CC359BF /* ScoreTableViewControllerTests.swift */; };
 		D4D500012F8014010037CA75 /* ScoreTableLabelFrameResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D500022F8014010037CA75 /* ScoreTableLabelFrameResolver.swift */; };
 		D4D600012F8015010037CA75 /* ScoreTableRowPresentationResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D600022F8015010037CA75 /* ScoreTableRowPresentationResolverTests.swift */; };
 		D4D700012F8016010037CA75 /* ScoreTableLabelFrameResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4D700022F8016010037CA75 /* ScoreTableLabelFrameResolverTests.swift */; };
@@ -492,6 +493,7 @@
 		D4D200022F8011010037CA75 /* ScoreTableScrollOffsetResolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreTableScrollOffsetResolverTests.swift; sourceTree = "<group>"; };
 		D4D300022F8012010037CA75 /* ScoreTableRowPresentationResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreTableRowPresentationResolver.swift; sourceTree = "<group>"; };
 		D4D400022F8013010037CA75 /* ScoreTableTapTargetResolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreTableTapTargetResolverTests.swift; sourceTree = "<group>"; };
+		BF1DEEE4BDF049899CC359BF /* ScoreTableViewControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreTableViewControllerTests.swift; sourceTree = "<group>"; };
 		D4D500022F8014010037CA75 /* ScoreTableLabelFrameResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreTableLabelFrameResolver.swift; sourceTree = "<group>"; };
 		D4D600022F8015010037CA75 /* ScoreTableRowPresentationResolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreTableRowPresentationResolverTests.swift; sourceTree = "<group>"; };
 		D4D700022F8016010037CA75 /* ScoreTableLabelFrameResolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreTableLabelFrameResolverTests.swift; sourceTree = "<group>"; };
@@ -1056,6 +1058,7 @@
 				D4C800022F8007010037CA75 /* ScoreTableRenderSnapshotBuilderTests.swift */,
 				D4D200022F8011010037CA75 /* ScoreTableScrollOffsetResolverTests.swift */,
 				D4D400022F8013010037CA75 /* ScoreTableTapTargetResolverTests.swift */,
+				BF1DEEE4BDF049899CC359BF /* ScoreTableViewControllerTests.swift */,
 				D4D700022F8016010037CA75 /* ScoreTableLabelFrameResolverTests.swift */,
 				D4D600022F8015010037CA75 /* ScoreTableRowPresentationResolverTests.swift */,
 				D4CE00022F800D010037CA75 /* ScoreTableRowTextRendererTests.swift */,
@@ -1595,6 +1598,7 @@
 				D4C800012F8007010037CA75 /* ScoreTableRenderSnapshotBuilderTests.swift in Sources */,
 				D4D200012F8011010037CA75 /* ScoreTableScrollOffsetResolverTests.swift in Sources */,
 				D4D400012F8013010037CA75 /* ScoreTableTapTargetResolverTests.swift in Sources */,
+				52169B8D6AC4494CAEC4931A /* ScoreTableViewControllerTests.swift in Sources */,
 				D4D700012F8016010037CA75 /* ScoreTableLabelFrameResolverTests.swift in Sources */,
 				D4D600012F8015010037CA75 /* ScoreTableRowPresentationResolverTests.swift in Sources */,
 				D4CE00012F800D010037CA75 /* ScoreTableRowTextRendererTests.swift in Sources */,

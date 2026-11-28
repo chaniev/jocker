@@ -39,7 +39,7 @@
 
 ## Зависимости и связи
 
-Самостоятельная проверка; повторить для изменённых экранов [JCR-003](JCR-003-clear-first-start.md), [JCR-004](JCR-004-gameplay-feedback.md), [JCR-010](../tasks-ready/JCR-010-score-table-back-button.md) и [JCR-011](JCR-011-pairs-partner-visibility.md).
+Самостоятельная проверка; повторить для изменённых экранов [JCR-003](JCR-003-clear-first-start.md), [JCR-004](JCR-004-gameplay-feedback.md), [JCR-010](../implementation/JCR-010-score-table-back-button.md) и [JCR-011](JCR-011-pairs-partner-visibility.md).
 
 ## Уточнения перед планированием
 

@@ -29,3 +29,7 @@ tree 88d36b00d5e2918c56dfa39b61d1f548798d9973 совпал. Карточка и 
 ## 28.11.2026 — планирование JCR-010
 
 Подготовлен [план JCR-010](../implementation-plans/JCR-010-score-table-back-button.plan.md) по принятому REQ-UI-004. Готовность плана — `yes`, [карточка](../tasks-ready/JCR-010-score-table-back-button.md) находится в `tasks-ready`.
+
+## 28.11.2026 — начало JCR-010
+
+По запросу владельца начата [JCR-010](../implementation/JCR-010-score-table-back-button.md) по [плану](../implementation-plans/JCR-010-score-table-back-button.plan.md) в ветке `codex/JCR-010-score-table-back-button`.

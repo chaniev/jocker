@@ -9,6 +9,7 @@ import UIKit
 
 final class ScoreTableViewController: UIViewController, UIGestureRecognizerDelegate {
     
+    private let returnButton = PrimaryPanelButton(title: "К игре", font: PanelTypography.secondaryButton)
     private let tableView: ScoreTableView
     private let scoreManager: ScoreManager
     private let currentBlockIndex: Int
@@ -47,7 +48,8 @@ final class ScoreTableViewController: UIViewController, UIGestureRecognizerDeleg
         super.viewDidLoad()
         
         view.backgroundColor = .white
-        setupTableView()
+        self.setupReturnButton()
+        self.setupTableView()
         setupSwipeToDismiss()
         tableView.update(with: scoreManager)
     }
@@ -62,6 +64,21 @@ final class ScoreTableViewController: UIViewController, UIGestureRecognizerDeleg
         applyInitialDealScrollIfNeeded()
     }
     
+    private func setupReturnButton() {
+        self.returnButton.isAccessibilityElement = true
+        self.returnButton.accessibilityLabel = self.returnButton.currentTitle
+        self.returnButton.addTarget(self, action: #selector(closeScoreTable), for: .touchUpInside)
+        self.view.addSubview(self.returnButton)
+
+        let safeArea = self.view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            self.returnButton.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 8),
+            self.returnButton.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 4),
+            self.returnButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 88),
+            self.returnButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
+        ])
+    }
+
     private func setupTableView() {
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.onDealRowTapped = { [weak self] blockIndex, roundIndex in
@@ -72,13 +89,13 @@ final class ScoreTableViewController: UIViewController, UIGestureRecognizerDeleg
         NSLayoutConstraint.activate([
             tableView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             tableView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-            tableView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            self.tableView.topAnchor.constraint(equalTo: self.returnButton.bottomAnchor, constant: 4),
             tableView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
         ])
     }
     
     private func setupSwipeToDismiss() {
-        let swipe = UISwipeGestureRecognizer(target: self, action: #selector(handleSwipeBack))
+        let swipe = UISwipeGestureRecognizer(target: self, action: #selector(closeScoreTable))
         swipe.direction = .right
         swipe.delegate = self
         view.addGestureRecognizer(swipe)
@@ -100,8 +117,8 @@ final class ScoreTableViewController: UIViewController, UIGestureRecognizerDeleg
         didApplyInitialDealScroll = true
     }
     
-    @objc private func handleSwipeBack() {
-        dismiss(animated: true, completion: nil)
+    @objc private func closeScoreTable() {
+        self.dismiss(animated: true)
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {

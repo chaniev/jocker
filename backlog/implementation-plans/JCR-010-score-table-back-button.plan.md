@@ -2,7 +2,7 @@
 
 ## Metadata
 
-- source_task: [JCR-010](../tasks-ready/JCR-010-score-table-back-button.md)
+- source_task: [JCR-010](../implementation/JCR-010-score-table-back-button.md)
 - requirements: REQ-UI-004 (implements)
 - branch: codex/JCR-010-score-table-back-button
 - readiness: yes
@@ -14,7 +14,7 @@
 
 ## Решения и evidence
 
-- 28.11.2026 владелец продукта принял REQ-UI-004 в объёме JCR-010. Кнопка и свайп вправо закрывают один уровень, сохраняя состояние партии. [Решение владельца](../tasks-ready/JCR-010-score-table-back-button.md#история-решения), [требование](../../docs/requirements/03-интерфейс.md#req-ui-004-явная-кнопка-возврата-из-таблицы-очков).
+- 28.11.2026 владелец продукта принял REQ-UI-004 в объёме JCR-010. Кнопка и свайп вправо закрывают один уровень, сохраняя состояние партии. [Решение владельца](../implementation/JCR-010-score-table-back-button.md#история-решения), [требование](../../docs/requirements/03-интерфейс.md#req-ui-004-явная-кнопка-возврата-из-таблицы-очков).
 - Оба входа уже создают `ScoreTableViewController`. Кнопка «Очки» открывает его с фокусом на текущей раздаче. После промежуточного блока тот же контроллер показывает итог блока поверх игрового стола. Поэтому в плане выбрана одна подпись «К игре» для обоих входов. [Вход из партии](../../Jocker/Jocker/ViewControllers/GameFlow/GameViewController.swift), [вход после блока](../../Jocker/Jocker/Game/Scenes/GameScene+ModalFlow.swift).
 - Свайп таблицы уже вызывает `dismiss(animated:)`. У истории есть собственные кнопка «Закрыть» и свайп. Достаточно изменить контроллер таблицы, оставив каждому экрану закрытие своего уровня. [Таблица](../../Jocker/Jocker/ViewControllers/Results/ScoreTableViewController.swift), [история](../../Jocker/Jocker/ViewControllers/Results/DealHistoryViewController.swift).
 
