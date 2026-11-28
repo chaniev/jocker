@@ -232,6 +232,10 @@ struct BotTrainingRunner {
                 try self.runOpenBidStudy(Array(arguments.dropFirst(2)))
                 return 0
             }
+            if arguments.dropFirst().first == "--open-bid-replay" {
+                try self.replayOpenBidFitness(Array(arguments.dropFirst(2)))
+                return 0
+            }
             let invocation = try parse(arguments: Array(arguments.dropFirst()))
             try run(invocation: invocation, arguments: arguments)
             return 0

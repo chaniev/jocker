@@ -34,6 +34,51 @@ extension BotTrainingRunner {
         let elapsedSeconds: Double
     }
 
+    /// Replays immutable bids through ordinary game rules to recover the full training diagnostics.
+    static func replayOpenBidFitness(_ args: [String]) throws {
+        guard let output = args.first, args.count > 1 else {
+            throw RunnerError.message("Usage: --open-bid-replay OUTPUT.json MATCH.json [MATCH.json ...]")
+        }
+        var accumulator = BotSelfPlayEvolutionEngine.FitnessAccumulator()
+        for input in args.dropFirst() {
+            try autoreleasepool {
+                let data = try Data(contentsOf: URL(fileURLWithPath: input))
+                let match = try JSONDecoder().decode(OpenBidRun.self, from: data)
+                guard match.version == 1, match.scheduleVersion == BotSelfPlayEvolutionEngine.dealScheduleVersion,
+                      match.table.count == 4, match.table.indices.contains(match.seat) else {
+                    throw RunnerError.message("Incompatible open-bid recording at " + input)
+                }
+                var index = 0
+                var consistent = true
+                let run = BotSelfPlayEvolutionEngine.simulateFullMatch(
+                    tuningsBySeat: match.table.map { BotTuning(difficulty: $0) }, seed: match.seed
+                ) { observation, baseline, _ in
+                    guard match.mode != .baseline, observation.context.playerIndex == match.seat else { return baseline }
+                    guard match.samples.indices.contains(index) else {
+                        consistent = false
+                        return baseline
+                    }
+                    let sample = match.samples[index]
+                    let bid = match.mode == .teacher ? sample.estimate.chosen : baseline
+                    index += 1
+                    consistent = consistent && sample.block == observation.context.blockNumber
+                        && sample.round == observation.context.roundIndexInBlock && sample.estimate.baseline == baseline
+                        && sample.hand == observation.hand.map(\.description)
+                        && sample.declarations == observation.declarations.map(\.value) && observation.allowed.contains(bid)
+                    return bid
+                }
+                guard consistent, index == match.samples.count, run.outcome.totalScores == match.finalScores else {
+                    throw RunnerError.message("Open-bid replay diverged at " + input)
+                }
+                accumulator.append(run, seat: match.seat)
+            }
+        }
+        let fitness = accumulator.makeBreakdown(fitnessScoring: .init(config: .init()))
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
+        try encoder.encode(fitness).write(to: URL(fileURLWithPath: output), options: .atomic)
+    }
+
     static func runOpenBidStudy(_ args: [String]) throws {
         guard args.count == 7, let mode = OpenBidMode(rawValue: args[0]),
               let seed = UInt64(args[1]), let teacherSeed = UInt64(args[2]),

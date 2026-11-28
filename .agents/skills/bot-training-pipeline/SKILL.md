@@ -54,6 +54,9 @@ the directory resumes its frozen protocol and original time budget. Each result
 contains both the seat's match score and the per-bid block simulations. A single
 game can be replayed with `scripts/train_bot_tuning.sh --open-bid-study` using
 the mode, two seeds, seat, table, rollout count and output path.
+After qualification, `python3 scripts/run_open_bid_study.py --output <evidence-dir> --replay-fitness`
+replays the recorded choices, verifies all four final scores and exports the
+standard fitness breakdown for each table and arm.
 
 ## Acceptance gate for tuning replacement
 

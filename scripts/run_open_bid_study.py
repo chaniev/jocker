@@ -187,12 +187,37 @@ class Study:
         print("Teacher qualifies:", result["passes"], flush=True)
 
 
+def replay_fitness(root):
+    """Recompute diagnostic fitness on the qualified games without new teacher decisions."""
+    result = read(root / "teacher-result.json")
+    if not result["tables"]:
+        return
+    binary = Path(subprocess.check_output(["python3", "scripts/training_runner_cache.py", "--root", str(ROOT)],
+                                          cwd=ROOT, text=True).strip())
+    protocol = read(root / "protocol.json")
+    inner_seeds = dict(protocol["panels"]["teacher"])
+    rollouts = read(root / "teacher-design.json")["rollouts"]
+    destination = root / "fitness"
+    destination.mkdir(exist_ok=True)
+    write(destination / "replay-build.json", read(binary.parent / "manifest.json"))
+    for table, summary in result["tables"].items():
+        for mode in ("baseline", "teacher"):
+            files = [root / "teacher" / f"{seed}-{inner_seeds[seed]}-{seat}-{table}-{mode}-{rollouts}.json"
+                     for seed in (block["seed"] for block in summary["blocks"]) for seat in SEATS]
+            subprocess.run([str(binary), "--open-bid-replay", str(destination / f"{table}-{mode}.json"),
+                            *map(str, files)], cwd=ROOT, check=True)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--workers", type=int, default=10)
     parser.add_argument("--teacher-minutes", type=int, default=45)
+    parser.add_argument("--replay-fitness", action="store_true", help="Replay the recorded panel for diagnostic fitness only")
     args = parser.parse_args()
     if args.workers < 1 or args.teacher_minutes < 1:
         parser.error("Budget and worker count must be positive")
-    Study(args.output.resolve(), args.workers, args.teacher_minutes).qualify()
+    if args.replay_fitness:
+        replay_fitness(args.output.resolve())
+    else:
+        Study(args.output.resolve(), args.workers, args.teacher_minutes).qualify()

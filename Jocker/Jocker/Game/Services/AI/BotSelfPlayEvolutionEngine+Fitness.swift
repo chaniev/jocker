@@ -59,7 +59,7 @@ extension BotSelfPlayEvolutionEngine {
         }
     }
 
-    struct FitnessBreakdown {
+    struct FitnessBreakdown: Encodable {
         /// Итоговый критерий отбора: primaryFitness - guardrailPenalty.
         let fitness: Double
         let legacyFitness: Double
@@ -359,7 +359,7 @@ extension BotSelfPlayEvolutionEngine {
         let premiumPenaltyTargetLoss: Double
     }
 
-    private struct FitnessAccumulator {
+    struct FitnessAccumulator {
         private var totalWinRate = 0.0
         private var totalScoreDiff = 0.0
         private var totalUnderbidLoss = 0.0
@@ -370,7 +370,13 @@ extension BotSelfPlayEvolutionEngine {
         private var events: [String: EventCount] = [:]
         private var samplesCount = 0
 
-        mutating func append(_ metrics: CandidateSeatMetrics, snapshot: SimulationMetricsSnapshot, seat: Int) {
+        mutating func append(_ run: SimulatedGameRun, seat: Int) {
+            guard let metrics = candidateSeatMetrics(from: run.outcome, candidateSeat: seat,
+                                                     playerCount: run.outcome.totalScores.count) else { return }
+            self.append(metrics, snapshot: run.metricsSnapshot, seat: seat)
+        }
+
+        private mutating func append(_ metrics: CandidateSeatMetrics, snapshot: SimulationMetricsSnapshot, seat: Int) {
             totalWinRate += metrics.winShare
             totalScoreDiff += metrics.scoreDiff
             totalUnderbidLoss += metrics.underbidLoss
@@ -619,14 +625,7 @@ extension BotSelfPlayEvolutionEngine {
                     mergedSnapshot = run.metricsSnapshot
                 }
 
-                guard let metrics = candidateSeatMetrics(
-                    from: run.outcome,
-                    candidateSeat: candidateSeat,
-                    playerCount: config.playerCount
-                ) else {
-                    continue
-                }
-                accumulator.append(metrics, snapshot: run.metricsSnapshot, seat: candidateSeat)
+                accumulator.append(run, seat: candidateSeat)
             }
         }
 
