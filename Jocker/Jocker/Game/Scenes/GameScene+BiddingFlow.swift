@@ -95,10 +95,7 @@ extension GameScene {
         let service = self.botBiddingService(for: playerIndex)
         let hand = self.players[playerIndex].hand.cards
         let candidateBid: Int
-        if let context = self.botMatchContext(for: playerIndex) {
-            let observation = BotOpenBidObservation(hand: hand, trump: self.currentTrump, context: context,
-                bids: self.sessionState.pendingBids, blind: self.sessionState.pendingBlindSelections,
-                answered: self.flow.answered)
+        if let observation = self.openBidObservation(for: playerIndex) {
             candidateBid = service.makeBid(observation: observation)
         } else {
             candidateBid = service.makeBid(hand: hand, cardsInRound: self.gameState.currentCardsPerPlayer,
@@ -112,6 +109,12 @@ extension GameScene {
 
         self.advanceBiddingCursor(player: playerIndex, nextStep: step + 1)
         self.scheduleResume(after: timing(for: playerIndex).biddingStepDelay)
+    }
+
+    func openBidObservation(for player: Int) -> BotOpenBidObservation? {
+        guard let context = self.botMatchContext(for: player) else { return nil }
+        return BotOpenBidObservation(hand: self.players[player].hand.cards, trump: self.currentTrump, context: context,
+            bids: self.sessionState.pendingBids, blind: self.sessionState.pendingBlindSelections, answered: self.flow.answered)
     }
 
     private func applyBidsToGameStateAndStartPlaying(_ bids: [Int], blindSelections: [Bool]) {

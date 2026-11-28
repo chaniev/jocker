@@ -22,6 +22,78 @@ private typealias ToolCard = JockerSelfPlayTools.Card
 
 final class BotSelfPlayEvolutionEngineTests: XCTestCase {
 
+    func testOpenBidContinuationLocksPrefixAndRecomputesDealerMask() {
+        let engine = BotSelfPlayEvolutionEngine.self
+        let match = BotSelfPlayEvolutionEngine.SimulationMatch(playerCount: 4, initialDealer: 0)
+        var observed: [JockerSelfPlayTools.BotOpenBidObservation] = []
+        var traced = match
+        traced.openBidDecision = { observation, baseline, _ in
+            observed.append(observation)
+            return baseline
+        }
+        let hands: [[ToolCard]] = [[.joker], [.regular(suit: .hearts, rank: .ace)],
+            [.regular(suit: .spades, rank: .king)], [.regular(suit: .clubs, rank: .queen)]]
+        let services = self.makeBiddingServices(count: 4)
+        for substitute in [0, 1] {
+            observed = []
+            let result = engine.makeBids(hands: hands, dealer: 0, cardsInRound: 1, trump: .hearts,
+                biddingServices: services, preLockedBids: [0, 0, 0, 0], blindSelections: [false, false, true, false],
+                knownOpenBids: [nil, 0, nil, substitute], match: traced)
+            XCTAssertEqual(observed.map { $0.context.playerIndex }, [0])
+            XCTAssertEqual(observed.first?.declarations, [.pending, .open(0), .blind(0), .open(substitute)])
+            XCTAssertEqual(observed.first?.allowed, [substitute])
+            XCTAssertEqual(result.bids, [substitute, 0, 0, substitute])
+        }
+    }
+
+    func testTeacherHasNoAccessToOtherHandsAndUsesPairedDeals() throws {
+        let match = BotSelfPlayEvolutionEngine.SimulationMatch(playerCount: 4, initialDealer: 0)
+        // Use the last round of block three so the test also exercises premium settlement.
+        match.state.restore(players: match.state.players, block: .third, round: 7, dealer: 0, currentPlayer: 1, phase: .bidding)
+        let teacher = BotSelfPlayEvolutionEngine.OpenBidTeacher(seed: 1733, rollouts: 3)
+        let hands: [[ToolCard]] = [[.joker], [.regular(suit: .hearts, rank: .ace)],
+            [.regular(suit: .spades, rank: .king)], [.regular(suit: .clubs, rank: .queen)]]
+        var estimates: [BotSelfPlayEvolutionEngine.OpenBidTeacher.Estimate] = []
+        var traced = match
+        traced.openBidDecision = { observation, baseline, current in
+            if observation.context.playerIndex == 1 {
+                estimates.append(teacher.estimate(observation, baseline: baseline, match: current))
+            }
+            return baseline
+        }
+        for changed in [hands, [hands[3], hands[1], hands[0], hands[2]]] {
+            _ = BotSelfPlayEvolutionEngine.makeBids(hands: changed, dealer: 0, cardsInRound: 1, trump: nil,
+                biddingServices: self.makeBiddingServices(count: 4), match: traced)
+        }
+        XCTAssertEqual(estimates.count, 2)
+        XCTAssertEqual(estimates.first, estimates.last)
+        let first = try XCTUnwrap(estimates.first)
+        XCTAssertEqual(first.roundsPlayed, 6)
+        XCTAssertEqual(first.alternatives.first { $0.bid == first.baseline }?.deltaToBaseline, 0)
+        XCTAssertEqual(match.scores.completedBlocks.count, 0)
+        XCTAssertEqual(match.state.phase, .bidding)
+    }
+
+    func testOneCardDistributionValuesZeroAboveOneAndPreservesBaselineOnTie() {
+        typealias Teacher = BotSelfPlayEvolutionEngine.OpenBidTeacher
+        let means = [0, 1].map { bid in
+            Double((0..<100).reduce(0) { total, index in
+                total + JockerSelfPlayTools.ScoreCalculator.calculateRoundScore(cardsInRound: 1, bid: bid,
+                    tricksTaken: index < 55 ? 1 : 0, isBlind: false)
+            }) / 100
+        }
+        XCTAssertEqual(means, [28, 10])
+        let estimates = means.enumerated().map { bid, value in
+            Teacher.Alternative(bid: bid, meanMarginGain: value, deltaToBaseline: value - means[1],
+                                pairedStandardError: nil, meanTricks: 0.55)
+        }
+        XCTAssertEqual(Teacher.best(estimates, baseline: 1), 0)
+        XCTAssertEqual(Teacher.best(estimates.reversed(), baseline: 1), 0)
+        let tie = [0, 1].map { Teacher.Alternative(bid: $0, meanMarginGain: 28, deltaToBaseline: 0,
+                                                   pairedStandardError: 0, meanTricks: 0.55) }
+        XCTAssertEqual(Teacher.best(tie, baseline: 1), 1)
+    }
+
     func testDealScheduleChangesAcrossGamesAndGenerations() {
         let seed = BotSelfPlayEvolutionEngine.deriveEvaluationSeed(baseSeed: 123, generationIndex: 0, gameIndex: 0)
         XCTAssertNotEqual(seed, BotSelfPlayEvolutionEngine.deriveEvaluationSeed(baseSeed: 123, generationIndex: 1, gameIndex: 0))

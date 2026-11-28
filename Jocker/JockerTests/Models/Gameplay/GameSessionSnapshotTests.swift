@@ -50,6 +50,14 @@ final class GameSessionSnapshotTests: XCTestCase {
         let restored = try GameSessionCodec().decode(GameSessionCodec().encode(snapshot))
         XCTAssertEqual(restored.flow.answered, [false, true, false, false])
         XCTAssertEqual(restored.flow.step, 1)
+        let scene = GameSessionTestFixture.scene()
+        try scene.restoreSession(restored)
+        let next = restored.flow.order[restored.flow.step]
+        let observation = try XCTUnwrap(scene.openBidObservation(for: next))
+        XCTAssertEqual(observation.declarations, [.pending, .open(0), .pending, .pending])
+        XCTAssertEqual(observation.hand, dealt.hands[next].sorted())
+        XCTAssertEqual(observation.allowed, scene.gameState.allowedBids(forPlayer: next, bids: restored.flow.bids))
+
     }
 
     func testBlindAndPartialTrumpCursorsRoundTripEveryVariant() throws {
