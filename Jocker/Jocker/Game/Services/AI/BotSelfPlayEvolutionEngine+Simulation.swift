@@ -18,7 +18,11 @@ extension BotSelfPlayEvolutionEngine {
         return numerator / denominator
     }
 
+    typealias OpenBidDecision = (BotOpenBidObservation, Int, SimulationMatch) -> Int
+
     struct SimulationMatch {
+        var openBidDecision: OpenBidDecision?
+
         let state: GameState
         let scores: ScoreManager
 

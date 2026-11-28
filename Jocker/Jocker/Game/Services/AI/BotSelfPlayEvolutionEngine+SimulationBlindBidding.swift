@@ -107,6 +107,7 @@ extension BotSelfPlayEvolutionEngine {
         biddingServices: [BotBiddingService],
         preLockedBids: [Int]? = nil,
         blindSelections: [Bool]? = nil,
+        knownOpenBids: [Int?]? = nil,
         match: SimulationMatch? = nil,
         coverage: DecisionCoverage? = nil
     ) -> BiddingRoundOutcome {
@@ -127,6 +128,7 @@ extension BotSelfPlayEvolutionEngine {
             resolvedBlindSelections = Array(repeating: false, count: playerCount)
         }
 
+        var answered = resolvedBlindSelections
         var bids = resolvedLockedBids
         var maxAllowedBids = Array(repeating: 0, count: playerCount)
 
@@ -145,6 +147,12 @@ extension BotSelfPlayEvolutionEngine {
                 continue
             }
 
+            if let known = knownOpenBids?[player] {
+                precondition(allowed.contains(known))
+                bids[player] = known
+                answered[player] = true
+                continue
+            }
             let fallbackBid = allowed.first ?? 0
             let forbiddenBid = dealerForbiddenBid(
                 forPlayer: player,
@@ -154,17 +162,23 @@ extension BotSelfPlayEvolutionEngine {
                 playerCount: playerCount
             )
 
-            let context = match?.context(for: player)
-            func decision(using service: BotBiddingService) -> Int {
-                service.makeBid(
-                    hand: hands[player],
-                    cardsInRound: cardsInRound,
-                    trump: trump,
-                    forbiddenBid: forbiddenBid,
-                    matchContext: context
-                )
+            let observation = match?.context(for: player).map {
+                BotOpenBidObservation(hand: hands[player], trump: trump, context: $0, bids: bids,
+                                      blind: resolvedBlindSelections, answered: answered)
             }
-            let candidateBid = decision(using: biddingServices[player])
+            func decision(using service: BotBiddingService) -> Int {
+                if let observation { return service.makeBid(observation: observation) }
+                return service.makeBid(hand: hands[player], cardsInRound: cardsInRound, trump: trump,
+                                       forbiddenBid: forbiddenBid)
+            }
+            let baseline = decision(using: biddingServices[player])
+            let candidateBid: Int
+            if let match, let observation, let choose = match.openBidDecision {
+                candidateBid = choose(observation, baseline, match)
+            } else {
+                candidateBid = baseline
+            }
+            answered[player] = true
             coverage?.compare(player: player, action: "bid", groups: ["openBid"]) {
                 decision(using: $0.bid) != candidateBid
             }

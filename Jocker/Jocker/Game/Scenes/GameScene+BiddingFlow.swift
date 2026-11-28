@@ -92,13 +92,18 @@ extension GameScene {
             return
         }
 
-        let candidateBid = botBiddingService(for: playerIndex).makeBid(
-            hand: players[playerIndex].hand.cards,
-            cardsInRound: gameState.currentCardsPerPlayer,
-            trump: currentTrump,
-            forbiddenBid: forbidden,
-            matchContext: botMatchContext(for: playerIndex)
-        )
+        let service = self.botBiddingService(for: playerIndex)
+        let hand = self.players[playerIndex].hand.cards
+        let candidateBid: Int
+        if let context = self.botMatchContext(for: playerIndex) {
+            let observation = BotOpenBidObservation(hand: hand, trump: self.currentTrump, context: context,
+                bids: self.sessionState.pendingBids, blind: self.sessionState.pendingBlindSelections,
+                answered: self.flow.answered)
+            candidateBid = service.makeBid(observation: observation)
+        } else {
+            candidateBid = service.makeBid(hand: hand, cardsInRound: self.gameState.currentCardsPerPlayer,
+                trump: self.currentTrump, forbiddenBid: forbidden)
+        }
         let bid = allowedBids.contains(candidateBid) ? candidateBid : fallbackBid
         sessionState.pendingBids[playerIndex] = bid
         players[playerIndex].setBid(bid, isBlind: false, animated: true)

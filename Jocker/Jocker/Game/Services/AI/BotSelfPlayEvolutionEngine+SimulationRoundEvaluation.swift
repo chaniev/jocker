@@ -171,6 +171,7 @@ extension BotSelfPlayEvolutionEngine {
         let preLockedBids: [Int]?
         let blindSelections: [Bool]?
         let noTrumpControlEmphasisMultiplier: Double
+        var knownOpenBids: [Int?]? = nil
         var match: SimulationMatch? = nil
         var coverage: DecisionCoverage? = nil
     }
@@ -351,7 +352,7 @@ extension BotSelfPlayEvolutionEngine {
             biddingServices: services.biddingServices,
             preLockedBids: input.preLockedBids,
             blindSelections: input.blindSelections,
-            match: input.match, coverage: input.coverage
+            knownOpenBids: input.knownOpenBids, match: input.match, coverage: input.coverage
         )
         let playOutcome = playRound(
             hands: input.hands,

@@ -1,0 +1,78 @@
+import Foundation
+
+extension BotTrainingRunner {
+    enum OpenBidMode: String, Codable {
+        case baseline, teacher, label
+    }
+
+    struct OpenBidSample: Codable {
+        let block: Int
+        let round: Int
+        let hand: [String]
+        let trump: String?
+        let dealer: Int
+        let declarations: [Int?]
+        let blind: [Bool]
+        let scores: [Int]
+        let premiumEligible: Bool
+        let estimate: BotSelfPlayEvolutionEngine.OpenBidTeacher.Estimate
+        var actualTricks: Int?
+    }
+
+    struct OpenBidRun: Codable {
+        let version: Int
+        let scheduleVersion: Int
+        let sourceCommit: String
+        let mode: OpenBidMode
+        let seed: UInt64
+        let teacherSeed: UInt64
+        let seat: Int
+        let table: [BotDifficulty]
+        let rollouts: Int
+        let samples: [OpenBidSample]
+        let finalScores: [Int]
+        let elapsedSeconds: Double
+    }
+
+    static func runOpenBidStudy(_ args: [String]) throws {
+        guard args.count == 7, let mode = OpenBidMode(rawValue: args[0]),
+              let seed = UInt64(args[1]), let teacherSeed = UInt64(args[2]),
+              let seat = Int(args[3]), (0..<4).contains(seat),
+              ["hard", "mixed"].contains(args[4]), let count = Int(args[5]), count > 0 else {
+            throw RunnerError.message("Usage: --open-bid-study baseline|teacher|label MATCH_SEED TEACHER_SEED SEAT hard|mixed ROLLOUTS OUTPUT.json")
+        }
+        var table = Array(repeating: BotDifficulty.hard, count: 4)
+        if args[4] == "mixed" {
+            table[(seat + 2) % 4] = .normal
+            table[(seat + 3) % 4] = .easy
+        }
+        let teacher = BotSelfPlayEvolutionEngine.OpenBidTeacher(seed: teacherSeed, rollouts: count)
+        let start = ProcessInfo.processInfo.systemUptime
+        var samples: [OpenBidSample] = []
+        var ledger: ScoreManager?
+        let run = BotSelfPlayEvolutionEngine.simulateFullMatch(tuningsBySeat: table.map { BotTuning(difficulty: $0) },
+            seed: seed) { observation, baseline, match in
+                guard mode != .baseline, observation.context.playerIndex == seat else { return baseline }
+                ledger = match.scores
+                let estimate = teacher.estimate(observation, baseline: baseline, match: match)
+                samples.append(OpenBidSample(block: observation.context.blockNumber, round: observation.context.roundIndexInBlock,
+                    hand: observation.hand.map(\.description), trump: observation.trump?.rawValue, dealer: observation.context.dealerIndex,
+                    declarations: observation.declarations.map(\.value),
+                    blind: observation.declarations.map { if case .blind = $0 { return true }; return false },
+                    scores: observation.context.totalScores, premiumEligible: observation.context.premium?.isPremiumCandidateSoFar ?? false,
+                    estimate: estimate))
+                return mode == .teacher ? estimate.chosen : baseline
+            }
+        for index in samples.indices {
+            let sample = samples[index]
+            samples[index].actualTricks = ledger?.completedBlocks[sample.block - 1].roundResults[seat][sample.round].tricksTaken
+        }
+        let result = OpenBidRun(version: 1, scheduleVersion: BotSelfPlayEvolutionEngine.dealScheduleVersion,
+            sourceCommit: ProcessInfo.processInfo.environment["JOCKER_SOURCE_COMMIT"] ?? "unknown",
+            mode: mode, seed: seed, teacherSeed: teacherSeed, seat: seat, table: table, rollouts: count,
+            samples: samples, finalScores: run.outcome.totalScores, elapsedSeconds: ProcessInfo.processInfo.systemUptime - start)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        try encoder.encode(result).write(to: URL(fileURLWithPath: args[6]), options: .atomic)
+    }
+}

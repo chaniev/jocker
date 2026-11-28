@@ -80,7 +80,7 @@ extension BotSelfPlayEvolutionEngine {
     static func simulateFullMatch(
         tuningsBySeat: [BotTuning],
         seed: UInt64,
-        coverage: DecisionCoverage? = nil
+        coverage: DecisionCoverage? = nil, openBidDecision: OpenBidDecision? = nil
     ) -> SimulatedGameRun {
         let playerCount = tuningsBySeat.count
         var rng = SelfPlayRandomGenerator(seed: seed)
@@ -89,78 +89,16 @@ extension BotSelfPlayEvolutionEngine {
         let blockDeals = GameConstants.allBlockDeals(playerCount: playerCount)
 
         var metrics = SimulationMetricsAccumulator(playerCount: playerCount)
-        let match = SimulationMatch(playerCount: playerCount, initialDealer: Int.random(in: 0..<playerCount, using: &rng))
+        var match = SimulationMatch(playerCount: playerCount, initialDealer: Int.random(in: 0..<playerCount, using: &rng))
+
+        match.openBidDecision = openBidDecision
 
         for (blockIndex, dealsInBlock) in blockDeals.enumerated() {
             let blockNumber = blockIndex + 1
             for cardsInRound in dealsInBlock {
                 autoreleasepool {
-                    let dealer = match.state.currentDealer
-                    let blindContext: PreDealBlindContext
-                    if blockNumber == GameBlock.fourth.rawValue {
-                        blindContext = resolvePreDealBlindContext(
-                            dealer: dealer,
-                            cardsInRound: cardsInRound,
-                            playerCount: playerCount,
-                            biddingServices: services.biddingServices,
-                            totalScoresIncludingCurrentBlock: match.scores.totalScoresIncludingCurrentBlock,
-                            match: match, coverage: coverage
-                        )
-                    } else {
-                        blindContext = PreDealBlindContext(
-                            lockedBids: Array(repeating: 0, count: playerCount),
-                            blindSelections: Array(repeating: false, count: playerCount),
-                            eligibleWhenBehind: Array(repeating: false, count: playerCount),
-                            chosenWhenBehind: Array(repeating: false, count: playerCount),
-                            eligibleWhenLeading: Array(repeating: false, count: playerCount),
-                            chosenWhenLeading: Array(repeating: false, count: playerCount)
-                        )
-                    }
-
-                    let roundDeal = dealRoundForFullMatch(
-                        cardsPerPlayer: cardsInRound,
-                        playerCount: playerCount,
-                        dealer: dealer,
-                        blockNumber: blockNumber,
-                        trumpServices: services.trumpServices,
-                        coverage: coverage,
-                        using: &rng
-                    )
-                    let hands = roundDeal.hands
-                    let trump = roundDeal.trump
-
-                    let noTrumpControlEmphasisMultiplier =
-                        (blockNumber == GameBlock.first.rawValue ||
-                         blockNumber == GameBlock.third.rawValue) ? 1.0 : 0.55
-                    if blockNumber == GameBlock.fourth.rawValue {
-                        metrics.recordBlindChoiceContext(
-                            eligibleWhenBehind: blindContext.eligibleWhenBehind,
-                            chosenWhenBehind: blindContext.chosenWhenBehind,
-                            eligibleWhenLeading: blindContext.eligibleWhenLeading,
-                            chosenWhenLeading: blindContext.chosenWhenLeading
-                        )
-                        metrics.recordBlock4BlindExposure(
-                            blindSelections: blindContext.blindSelections
-                        )
-                    }
-                    let roundSimulation = simulateScoredRound(
-                        RoundSimulationInput(
-                            hands: hands,
-                            dealer: dealer,
-                            cardsInRound: cardsInRound,
-                            trump: trump,
-                            preLockedBids: blindContext.lockedBids,
-                            blindSelections: blindContext.blindSelections,
-                            noTrumpControlEmphasisMultiplier: noTrumpControlEmphasisMultiplier,
-                            match: match, coverage: coverage
-                        ),
-                        services: services,
-                        metrics: &metrics
-                    )
-                    let roundResults = roundSimulation.roundResults
-
-                    match.scores.recordRoundResults(roundResults)
-                    match.state.startNewRound()
+                    simulateMatchRound(match: match, blockNumber: blockNumber, cardsInRound: cardsInRound,
+                        services: services, metrics: &metrics, coverage: coverage, using: &rng)
                 }
             }
 
@@ -181,6 +119,78 @@ extension BotSelfPlayEvolutionEngine {
             outcome: metrics.makeOutcome(),
             metricsSnapshot: metrics.snapshot()
         )
+    }
+
+    static func simulateMatchRound(match: SimulationMatch, blockNumber: Int, cardsInRound: Int,
+                                   services: SeatServiceBundle, metrics: inout SimulationMetricsAccumulator,
+                                   coverage: DecisionCoverage? = nil, using rng: inout SelfPlayRandomGenerator) {
+        let playerCount = match.state.playerCount
+        let dealer = match.state.currentDealer
+        let blindContext: PreDealBlindContext
+        if blockNumber == GameBlock.fourth.rawValue {
+            blindContext = resolvePreDealBlindContext(
+                dealer: dealer,
+                cardsInRound: cardsInRound,
+                playerCount: playerCount,
+                biddingServices: services.biddingServices,
+                totalScoresIncludingCurrentBlock: match.scores.totalScoresIncludingCurrentBlock,
+                match: match, coverage: coverage
+            )
+        } else {
+            blindContext = PreDealBlindContext(
+                lockedBids: Array(repeating: 0, count: playerCount),
+                blindSelections: Array(repeating: false, count: playerCount),
+                eligibleWhenBehind: Array(repeating: false, count: playerCount),
+                chosenWhenBehind: Array(repeating: false, count: playerCount),
+                eligibleWhenLeading: Array(repeating: false, count: playerCount),
+                chosenWhenLeading: Array(repeating: false, count: playerCount)
+            )
+        }
+
+        let roundDeal = dealRoundForFullMatch(
+            cardsPerPlayer: cardsInRound,
+            playerCount: playerCount,
+            dealer: dealer,
+            blockNumber: blockNumber,
+            trumpServices: services.trumpServices,
+            coverage: coverage,
+            using: &rng
+        )
+        let hands = roundDeal.hands
+        let trump = roundDeal.trump
+
+        let noTrumpControlEmphasisMultiplier =
+            (blockNumber == GameBlock.first.rawValue ||
+             blockNumber == GameBlock.third.rawValue) ? 1.0 : 0.55
+        if blockNumber == GameBlock.fourth.rawValue {
+            metrics.recordBlindChoiceContext(
+                eligibleWhenBehind: blindContext.eligibleWhenBehind,
+                chosenWhenBehind: blindContext.chosenWhenBehind,
+                eligibleWhenLeading: blindContext.eligibleWhenLeading,
+                chosenWhenLeading: blindContext.chosenWhenLeading
+            )
+            metrics.recordBlock4BlindExposure(
+                blindSelections: blindContext.blindSelections
+            )
+        }
+        let roundSimulation = simulateScoredRound(
+            RoundSimulationInput(
+                hands: hands,
+                dealer: dealer,
+                cardsInRound: cardsInRound,
+                trump: trump,
+                preLockedBids: blindContext.lockedBids,
+                blindSelections: blindContext.blindSelections,
+                noTrumpControlEmphasisMultiplier: noTrumpControlEmphasisMultiplier,
+                match: match, coverage: coverage
+            ),
+            services: services,
+            metrics: &metrics
+        )
+        let roundResults = roundSimulation.roundResults
+
+        match.scores.recordRoundResults(roundResults)
+        match.state.startNewRound()
     }
 
     static func dealRoundForFullMatch(

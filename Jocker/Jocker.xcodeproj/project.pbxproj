@@ -88,6 +88,7 @@
 		C1F700012F8A00010037CA75 /* FirstPlayerAnnouncementViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1F700022F8A00010037CA75 /* FirstPlayerAnnouncementViewController.swift */; };
 		C2A1000B2F8A10010037CA75 /* libJockerSelfPlayTools.a in Frameworks */ = {isa = PBXBuildFile; fileRef = C2A1000A2F8A10010037CA75 /* libJockerSelfPlayTools.a */; };
 		C2A100302F8A10010037CA75 /* BotTrainingRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2A100312F8A10010037CA75 /* BotTrainingRunner.swift */; };
+		79E2F938D74B18DDE7C71A42 /* BotTrainingRunner+OpenBidStudy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 784F301B2F243E2C5551A008 /* BotTrainingRunner+OpenBidStudy.swift */; };
 		B20000412F7900030037CA75 /* GamePlayersSettingsStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000312F7900030037CA75 /* GamePlayersSettingsStoreTests.swift */; };
 		B20000422F7900030037CA75 /* GameStatisticsTableViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000322F7900030037CA75 /* GameStatisticsTableViewTests.swift */; };
 		B70010022F7800010037CA75 /* GameResultsPresentationIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B70010012F7800010037CA75 /* GameResultsPresentationIntegrationTests.swift */; };
@@ -104,6 +105,7 @@
 		C0DE10042F5000010037CA75 /* GameAnimationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE20042F5000010037CA75 /* GameAnimationService.swift */; };
 		C0DE10052F5300010037CA75 /* BotBiddingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE20052F5300010037CA75 /* BotBiddingService.swift */; };
 		C84010012FF600010037CA75 /* BotBidSelectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C84020012FF600010037CA75 /* BotBidSelectionService.swift */; };
+		13D4475DB08B0CC52E94A084 /* BotOpenBidObservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F08585E495392CFE53BA5A57 /* BotOpenBidObservation.swift */; };
 		C84010022FF600010037CA75 /* BotBlindBidMonteCarloEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C84020022FF600010037CA75 /* BotBlindBidMonteCarloEstimator.swift */; };
 		C84010032FF600010037CA75 /* BotBlindBidPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = C84020032FF600010037CA75 /* BotBlindBidPolicy.swift */; };
 		C84010042FF600010037CA75 /* BotBlindBidPolicyTestFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C84020042FF600010037CA75 /* BotBlindBidPolicyTestFixture.swift */; };
@@ -162,6 +164,7 @@
 			C86010022FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationBlindBidding.swift in Sources */ = {isa = PBXBuildFile; fileRef = C86020022FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationBlindBidding.swift */; };
 			C86010032FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationRoundEvaluation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C86020032FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationRoundEvaluation.swift */; };
 			C86010042FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationOrchestration.swift in Sources */ = {isa = PBXBuildFile; fileRef = C86020042FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationOrchestration.swift */; };
+			BE9E7D23F3BCF1D9A6B196BF /* BotSelfPlayEvolutionEngine+OpenBidTeacher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E8B1B9A245396316CE96E4C /* BotSelfPlayEvolutionEngine+OpenBidTeacher.swift */; };
 			D4C400032F8003010037CA75 /* BotSelfPlayEvolutionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C400042F8003010037CA75 /* BotSelfPlayEvolutionEngineTests.swift */; };
 			D4C500012F8004010037CA75 /* GameSceneInteractionBlockers.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C500022F8004010037CA75 /* GameSceneInteractionBlockers.swift */; };
 			D4C500032F8004010037CA75 /* GameSceneInteractionState.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C500042F8004010037CA75 /* GameSceneInteractionState.swift */; };
@@ -396,6 +399,7 @@
 		C1F700022F8A00010037CA75 /* FirstPlayerAnnouncementViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstPlayerAnnouncementViewController.swift; sourceTree = "<group>"; };
 		C2A1000A2F8A10010037CA75 /* libJockerSelfPlayTools.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libJockerSelfPlayTools.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		C2A100312F8A10010037CA75 /* BotTrainingRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotTrainingRunner.swift; sourceTree = "<group>"; };
+		784F301B2F243E2C5551A008 /* BotTrainingRunner+OpenBidStudy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BotTrainingRunner+OpenBidStudy.swift"; sourceTree = "<group>"; };
 		B20000312F7900030037CA75 /* GamePlayersSettingsStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamePlayersSettingsStoreTests.swift; sourceTree = "<group>"; };
 		B20000322F7900030037CA75 /* GameStatisticsTableViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameStatisticsTableViewTests.swift; sourceTree = "<group>"; };
 		B70010012F7800010037CA75 /* GameResultsPresentationIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameResultsPresentationIntegrationTests.swift; sourceTree = "<group>"; };
@@ -411,6 +415,7 @@
 		C0DE20042F5000010037CA75 /* GameAnimationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameAnimationService.swift; sourceTree = "<group>"; };
 		C0DE20052F5300010037CA75 /* BotBiddingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotBiddingService.swift; sourceTree = "<group>"; };
 		C84020012FF600010037CA75 /* BotBidSelectionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotBidSelectionService.swift; sourceTree = "<group>"; };
+		F08585E495392CFE53BA5A57 /* BotOpenBidObservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotOpenBidObservation.swift; sourceTree = "<group>"; };
 		C84020022FF600010037CA75 /* BotBlindBidMonteCarloEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotBlindBidMonteCarloEstimator.swift; sourceTree = "<group>"; };
 		C84020032FF600010037CA75 /* BotBlindBidPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotBlindBidPolicy.swift; sourceTree = "<group>"; };
 		C84020042FF600010037CA75 /* BotBlindBidPolicyTestFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotBlindBidPolicyTestFixture.swift; sourceTree = "<group>"; };
@@ -474,6 +479,7 @@
 			C86020022FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationBlindBidding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BotSelfPlayEvolutionEngine+SimulationBlindBidding.swift"; sourceTree = "<group>"; };
 			C86020032FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationRoundEvaluation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BotSelfPlayEvolutionEngine+SimulationRoundEvaluation.swift"; sourceTree = "<group>"; };
 			C86020042FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationOrchestration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BotSelfPlayEvolutionEngine+SimulationOrchestration.swift"; sourceTree = "<group>"; };
+			1E8B1B9A245396316CE96E4C /* BotSelfPlayEvolutionEngine+OpenBidTeacher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BotSelfPlayEvolutionEngine+OpenBidTeacher.swift"; sourceTree = "<group>"; };
 			D4C400042F8003010037CA75 /* BotSelfPlayEvolutionEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotSelfPlayEvolutionEngineTests.swift; sourceTree = "<group>"; };
 			D4C500022F8004010037CA75 /* GameSceneInteractionBlockers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSceneInteractionBlockers.swift; sourceTree = "<group>"; };
 			D4C500042F8004010037CA75 /* GameSceneInteractionState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSceneInteractionState.swift; sourceTree = "<group>"; };
@@ -895,6 +901,7 @@
 				isa = PBXGroup;
 					children = (
 						C84020012FF600010037CA75 /* BotBidSelectionService.swift */,
+						F08585E495392CFE53BA5A57 /* BotOpenBidObservation.swift */,
 						C84020022FF600010037CA75 /* BotBlindBidMonteCarloEstimator.swift */,
 						C84020032FF600010037CA75 /* BotBlindBidPolicy.swift */,
 						C0DE20052F5300010037CA75 /* BotBiddingService.swift */,
@@ -930,6 +937,7 @@
 						C86020022FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationBlindBidding.swift */,
 						C86020032FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationRoundEvaluation.swift */,
 						C86020042FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationOrchestration.swift */,
+						1E8B1B9A245396316CE96E4C /* BotSelfPlayEvolutionEngine+OpenBidTeacher.swift */,
 						D4C300022F8002010037CA75 /* BotTuning+SelfPlayEvolution.swift */,
 						F0A1B2C32F800A010037CA75 /* TrainingRunResultFormatter.swift */,
 						D4D900022F8018010037CA75 /* BotTurnRoundProjectionService.swift */,
@@ -953,6 +961,7 @@
 			isa = PBXGroup;
 			children = (
 				C2A100312F8A10010037CA75 /* BotTrainingRunner.swift */,
+				784F301B2F243E2C5551A008 /* BotTrainingRunner+OpenBidStudy.swift */,
 			);
 			path = JockerSelfPlayTools;
 			sourceTree = "<group>";
@@ -1514,6 +1523,7 @@
 				C0DE10042F5000010037CA75 /* GameAnimationService.swift in Sources */,
 				C0DE10052F5300010037CA75 /* BotBiddingService.swift in Sources */,
 				C84010012FF600010037CA75 /* BotBidSelectionService.swift in Sources */,
+				13D4475DB08B0CC52E94A084 /* BotOpenBidObservation.swift in Sources */,
 				C84010022FF600010037CA75 /* BotBlindBidMonteCarloEstimator.swift in Sources */,
 				C84010032FF600010037CA75 /* BotBlindBidPolicy.swift in Sources */,
 					F4A100042F9000010037CA75 /* BotHandStrengthModel.swift in Sources */,
@@ -1728,6 +1738,7 @@
 				AA0000082F2800010037CA75 /* ScoreManager.swift in Sources */,
 				C0DE10052F5300010037CA75 /* BotBiddingService.swift in Sources */,
 				C84010012FF600010037CA75 /* BotBidSelectionService.swift in Sources */,
+				13D4475DB08B0CC52E94A084 /* BotOpenBidObservation.swift in Sources */,
 				C84010022FF600010037CA75 /* BotBlindBidMonteCarloEstimator.swift in Sources */,
 				C84010032FF600010037CA75 /* BotBlindBidPolicy.swift in Sources */,
 				F4A100042F9000010037CA75 /* BotHandStrengthModel.swift in Sources */,
@@ -1765,9 +1776,11 @@
 				C86010022FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationBlindBidding.swift in Sources */,
 				C86010032FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationRoundEvaluation.swift in Sources */,
 				C86010042FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationOrchestration.swift in Sources */,
+				BE9E7D23F3BCF1D9A6B196BF /* BotSelfPlayEvolutionEngine+OpenBidTeacher.swift in Sources */,
 				D4C300012F8002010037CA75 /* BotTuning+SelfPlayEvolution.swift in Sources */,
 				F0A1B2C42F800A010037CA75 /* TrainingRunResultFormatter.swift in Sources */,
 				C2A100302F8A10010037CA75 /* BotTrainingRunner.swift in Sources */,
+				79E2F938D74B18DDE7C71A42 /* BotTrainingRunner+OpenBidStudy.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

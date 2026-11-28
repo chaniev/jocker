@@ -228,6 +228,10 @@ struct BotTrainingRunner {
 
     static func main(arguments: [String]) -> Int32 {
         do {
+            if arguments.dropFirst().first == "--open-bid-study" {
+                try self.runOpenBidStudy(Array(arguments.dropFirst(2)))
+                return 0
+            }
             let invocation = try parse(arguments: Array(arguments.dropFirst()))
             try run(invocation: invocation, arguments: arguments)
             return 0
@@ -247,6 +251,7 @@ struct BotTrainingRunner {
         """
         Usage:
           scripts/train_bot_tuning.sh [options]
+          --open-bid-study baseline|teacher|label MATCH_SEED TEACHER_SEED SEAT hard|mixed ROLLOUTS OUTPUT.json
 
         Purpose:
           Runs offline BotTuning self-play training and prints a summary plus

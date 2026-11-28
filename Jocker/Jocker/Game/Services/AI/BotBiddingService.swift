@@ -32,6 +32,11 @@ final class BotBiddingService {
         )
     }
 
+    func makeBid(observation: BotOpenBidObservation) -> Int {
+        self.makeBid(hand: observation.hand, cardsInRound: observation.hand.count, trump: observation.trump,
+                     forbiddenBid: observation.forbidden, matchContext: observation.context)
+    }
+
     func makeBid(
         hand: [Card],
         cardsInRound: Int,
