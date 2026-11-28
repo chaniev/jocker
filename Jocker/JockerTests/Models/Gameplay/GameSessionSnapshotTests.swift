@@ -78,6 +78,12 @@ final class GameSessionSnapshotTests: XCTestCase {
             let blind = try GameSessionCodec().decode(GameSessionCodec().encode(snapshot))
             XCTAssertEqual(blind.flow.step, 1)
             XCTAssertTrue(blind.flow.blindSelections[1])
+            let restoredBlindScene = GameSessionTestFixture.scene(slot: slot)
+            try restoredBlindScene.restoreSession(blind)
+            XCTAssertTrue(restoredBlindScene.pendingBlindSelections[1])
+            XCTAssertEqual(restoredBlindScene.pendingBids[1], 0)
+            XCTAssertTrue(restoredBlindScene.flow.answered[1])
+
             var deck = Deck()
             let initial = deck.dealCards(playerCount: count, cardsPerPlayer: 12 / count).hands
             let rest = deck.dealCards(playerCount: count, cardsPerPlayer: 24 / count).hands
