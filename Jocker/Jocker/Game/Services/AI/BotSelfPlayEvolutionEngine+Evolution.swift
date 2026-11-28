@@ -79,10 +79,11 @@ extension BotSelfPlayEvolutionEngine {
         )
         let fitnessScoring = FitnessScoringConfig(config: config)
 
-        var rng = SelfPlayRandomGenerator(seed: seed)
+        var rng = SelfPlayRandomGenerator(seed: seed ^ 0xD1B5_4A32_D192_ED03)
+        var dealGenerator = SelfPlayRandomGenerator(seed: seed)
         let baseSeeds = makeEvaluationSeeds(
             count: config.gamesPerCandidate,
-            using: &rng
+            using: &dealGenerator
         )
         let executionConfig = EvolutionExecutionConfig(
             playerCount: playerCount,
@@ -170,7 +171,7 @@ extension BotSelfPlayEvolutionEngine {
             generationIndex: 0,
             candidateIndex: 0
         )
-        let baselineBreakdown = baselineResult.fitnessBreakdown
+        var baselineBreakdown = baselineResult.fitnessBreakdown
         completedWorkUnits += 1
         notifyProgress(
             stage: .baselineCompleted,
@@ -179,6 +180,9 @@ extension BotSelfPlayEvolutionEngine {
             overallBestFitness: baselineBreakdown.finalFitness
         )
 
+        var simulatedGames = baselineResult.candidateSummary.evaluationsCount
+        var evaluationSeconds = [baselineResult.elapsedSeconds]
+        var effectiveBiddingValues: [[String: Int]] = []
         var bestGenome = EvolutionGenome.identity
         var bestBreakdown = baselineBreakdown
         var generationBestFitness: [Double] = []
@@ -206,63 +210,35 @@ extension BotSelfPlayEvolutionEngine {
                 overallBestFitness: bestBreakdown.finalFitness
             )
 
-            var scoredPopulation: [ScoredGenome]
-            var generationBestFitnessSoFar: Double?
-
-            if maxParallel <= 1 {
-                scoredPopulation = []
-                scoredPopulation.reserveCapacity(populationSize)
-                for (candidateOffset, genome) in population.enumerated() {
-                    let candidateTuning = tuning(byApplying: genome, to: baseTuning)
-                    let result = evaluateCandidate(
-                        candidateTuning: candidateTuning,
-                        opponentTuning: baseTuning,
-                        config: executionConfig,
-                        baseSeeds: baseSeeds,
-                        generationIndex: generation,
-                        candidateIndex: candidateOffset
-                    )
-                    scoredPopulation.append(ScoredGenome(genome: genome, result: result))
-                    completedWorkUnits += 1
-                    let breakdown = result.fitnessBreakdown
-                    generationBestFitnessSoFar = max(generationBestFitnessSoFar ?? breakdown.finalFitness, breakdown.finalFitness)
-                    let overallBestSoFar = max(bestBreakdown.finalFitness, generationBestFitnessSoFar ?? breakdown.finalFitness)
-                    notifyProgress(
-                        stage: .candidateEvaluated,
-                        generationIndex: generation,
-                        candidateIndex: candidateOffset,
-                        evaluatedCandidatesInGeneration: candidateOffset + 1,
-                        currentFitness: breakdown.finalFitness,
-                        generationBestFitness: generationBestFitnessSoFar,
-                        overallBestFitness: overallBestSoFar
-                    )
-                }
-            } else {
-                let parallelResults = await evaluateCandidatesConcurrent(
-                    population: population,
-                    baseTuning: baseTuning,
-                    executionConfig: executionConfig,
-                    baseSeeds: baseSeeds,
-                    generationIndex: generation,
-                    maxParallel: maxParallel
-                )
-                scoredPopulation = parallelResults
-                completedWorkUnits += scoredPopulation.count
-                // Deterministic flush: publish progress only from coordinator, strictly by candidateIndex.
-                for (idx, scored) in scoredPopulation.enumerated() {
-                    let breakdown = scored.result.fitnessBreakdown
-                    generationBestFitnessSoFar = max(generationBestFitnessSoFar ?? breakdown.finalFitness, breakdown.finalFitness)
-                    let overallBestSoFar = max(bestBreakdown.finalFitness, generationBestFitnessSoFar ?? breakdown.finalFitness)
-                    notifyProgress(
-                        stage: .candidateEvaluated,
-                        generationIndex: generation,
-                        candidateIndex: idx,
-                        evaluatedCandidatesInGeneration: idx + 1,
-                        currentFitness: breakdown.finalFitness,
-                        generationBestFitness: generationBestFitnessSoFar,
-                        overallBestFitness: overallBestSoFar
-                    )
-                }
+            let tunings = population.map { tuning(byApplying: $0, to: baseTuning) }
+            effectiveBiddingValues.append([
+                "expectedRankWeight": Set(tunings.map(\.bidding.expectedRankWeight)).count,
+                "expectedTrumpBaseBonus": Set(tunings.map(\.bidding.expectedTrumpBaseBonus)).count,
+                "expectedHighRankBonus": Set(tunings.map(\.bidding.expectedHighRankBonus)).count
+            ])
+            var cache: [BotTuning: CandidateEvaluationResult] = generation == 0 ? [identityTuning: baselineResult] : [:]
+            var seen = Set(cache.keys)
+            let pending = (tunings + [identityTuning]).filter { seen.insert($0).inserted }
+            let evaluated = await evaluateGeneration(pending, opponent: baseTuning, config: executionConfig,
+                                                     seeds: baseSeeds, generation: generation, workers: maxParallel)
+            for (candidate, result) in evaluated {
+                cache[candidate] = result
+                simulatedGames += result.candidateSummary.evaluationsCount
+                evaluationSeconds.append(result.elapsedSeconds)
+            }
+            // The incumbent occupies the first seat in every generation's population.
+            baselineBreakdown = cache[identityTuning]!.fitnessBreakdown
+            bestBreakdown = cache[tunings[0]]!.fitnessBreakdown
+            var scoredPopulation: [ScoredGenome] = []
+            var bestSoFar = bestBreakdown.finalFitness
+            for (index, genome) in population.enumerated() {
+                let result = cache[tunings[index]]!
+                scoredPopulation.append(ScoredGenome(genome: genome, result: result))
+                completedWorkUnits += 1
+                bestSoFar = max(bestSoFar, result.fitnessBreakdown.finalFitness)
+                notifyProgress(stage: .candidateEvaluated, generationIndex: generation, candidateIndex: index,
+                               evaluatedCandidatesInGeneration: index + 1, currentFitness: result.fitnessBreakdown.finalFitness,
+                               generationBestFitness: bestSoFar, overallBestFitness: bestSoFar)
             }
 
             scoredPopulation.sort(by: { (lhs: ScoredGenome, rhs: ScoredGenome) -> Bool in
@@ -277,7 +253,10 @@ extension BotSelfPlayEvolutionEngine {
                     return lFinal > rFinal
                 })
 
-            guard let generationBest = scoredPopulation.first else { continue }
+            guard var generationBest = scoredPopulation.first else { continue }
+            if baselineBreakdown.finalFitness > generationBest.result.fitnessBreakdown.finalFitness {
+                generationBest = ScoredGenome(genome: .identity, result: cache[identityTuning]!)
+            }
             let generationBestBreakdown = generationBest.result.fitnessBreakdown
             generationBestFitness.append(generationBestBreakdown.finalFitness)
             completedGenerations = generation + 1
@@ -295,7 +274,7 @@ extension BotSelfPlayEvolutionEngine {
             }
             let diversityTelemetry = makeGenerationDiversityTelemetry(
                 population: scoredPopulation,
-                eliteCount: eliteCount
+                eliteCount: eliteCount, uniqueTuningCount: Set(tunings).count
             )
             let generationsWithoutImprovement = max(
                 0,
@@ -334,6 +313,7 @@ extension BotSelfPlayEvolutionEngine {
                 .prefix(eliteCount)
                 .map { $0.genome }
 
+            nextPopulation[0] = bestGenome
             while nextPopulation.count < populationSize {
                 let firstParent = scoredPopulation[
                     Int.random(in: 0..<selectionPoolSize, using: &rng)
@@ -434,7 +414,10 @@ extension BotSelfPlayEvolutionEngine {
             finalUniqueGenomeRatio: finalUniqueGenomeRatio,
             finalGenerationsWithoutImprovement: finalGenerationsWithoutImprovement,
             lastMeaningfulImprovementGeneration: lastMeaningfulStagnationImprovementGeneration,
-            isStagnating: isStagnating
+            isStagnating: isStagnating,
+            simulatedGames: simulatedGames,
+            effectiveBiddingValues: effectiveBiddingValues,
+            evaluationSeconds: evaluationSeconds
         )
     }
 
@@ -596,7 +579,9 @@ extension BotSelfPlayEvolutionEngine {
             finalUniqueGenomeRatio: 1.0,
             finalGenerationsWithoutImprovement: 0,
             lastMeaningfulImprovementGeneration: 0,
-            isStagnating: false
+            isStagnating: false,
+            simulatedGames: baselineResult.candidateSummary.evaluationsCount,
+            evaluationSeconds: [baselineResult.elapsedSeconds]
         )
     }
 
@@ -613,7 +598,7 @@ extension BotSelfPlayEvolutionEngine {
 
     private static func makeGenerationDiversityTelemetry(
         population: [ScoredGenome],
-        eliteCount: Int
+        eliteCount: Int, uniqueTuningCount: Int
     ) -> GenerationDiversityTelemetry {
         guard !population.isEmpty else {
             return GenerationDiversityTelemetry(
@@ -646,7 +631,7 @@ extension BotSelfPlayEvolutionEngine {
             ? 0.0
             : pairwiseDistances.reduce(0.0, +) / Double(pairwiseDistances.count)
 
-        let uniqueGenomeRatio = Double(Set(genomes.map(genomeSignature)).count) / Double(genomes.count)
+        let uniqueGenomeRatio = Double(uniqueTuningCount) / Double(genomes.count)
 
         return GenerationDiversityTelemetry(
             averageDistanceToElite: averageDistanceToElite,
@@ -677,31 +662,23 @@ extension BotSelfPlayEvolutionEngine {
         return seeds
     }
 
-    /// Детерминированная производная сида для одной симуляции (game, seat) внутри оценки кандидата.
-    /// Одинаковая формула для sequential и parallel — один и тот же (gen, candidate, game, seat) даёт один и тот же сид.
-    /// Не использует общий RNG; безопасно вызывать из параллельных воркеров.
+    static let dealScheduleVersion = 2
+
     static func deriveEvaluationSeed(
         baseSeed: UInt64,
         generationIndex: Int,
-        candidateIndex: Int,
-        gameIndex: Int,
-        seatRotationIndex: Int
+        gameIndex: Int
     ) -> UInt64 {
-        let g = UInt64(bitPattern: Int64(generationIndex))
-        let c = UInt64(bitPattern: Int64(candidateIndex))
-        let i = UInt64(bitPattern: Int64(gameIndex))
-        let s = UInt64(bitPattern: Int64(seatRotationIndex))
-        let mix = g &* 0x9E37_79B9_7F4A_7C15
-            &+ c &* 0x9E37_79B9_7F4A_7C16
-            &+ i &* 0x9E37_79B9_7F4A_7C17
-            &+ s &* 0x9E37_79B9_7F4A_7C18
-        return baseSeed ^ mix
+        let generation = UInt64(truncatingIfNeeded: generationIndex)
+        let game = UInt64(truncatingIfNeeded: gameIndex)
+        return baseSeed ^ (generation &* 0x9E37_79B9_7F4A_7C15 &+ game &* 0xD1B5_4A32_D192_ED03)
     }
 
     private static func headToHeadValidationResult(
         from breakdown: FitnessBreakdown
     ) -> SelfPlayHeadToHeadValidationResult {
         return SelfPlayHeadToHeadValidationResult(
+            events: breakdown.events, contributions: breakdown.contributions,
             fitness: breakdown.finalFitness,
             legacyFitness: breakdown.legacyFitness,
             primaryFitness: breakdown.primaryFitness,
@@ -743,44 +720,30 @@ extension BotSelfPlayEvolutionEngine {
         )
     }
 
-    /// Оценка кандидатов поколения через structured concurrency; не более maxParallel задач одновременно; merge в фиксированном порядке candidateIndex.
-    /// Воркеры не публикуют progress — только возвращают (candidateIndex, ScoredGenome). Coordinator затем делает deterministic flush по candidateIndex.
-    private static func evaluateCandidatesConcurrent(
-        population: [EvolutionGenome],
-        baseTuning: BotTuning,
-        executionConfig: EvolutionExecutionConfig,
-        baseSeeds: [UInt64],
-        generationIndex: Int,
-        maxParallel: Int
-    ) async -> [ScoredGenome] {
-        var ordered: [ScoredGenome] = []
-        ordered.reserveCapacity(population.count)
-        for chunkStart in stride(from: 0, to: population.count, by: maxParallel) {
-            let chunkEnd = min(chunkStart + maxParallel, population.count)
-            let chunkIndices = chunkStart..<chunkEnd
-            let chunkResults: [ScoredGenome] = await withTaskGroup(of: (Int, ScoredGenome).self) { group in
-                for candidateOffset in chunkIndices {
-                    let genome = population[candidateOffset]
-                    group.addTask {
-                        let candidateTuning = tuning(byApplying: genome, to: baseTuning)
-                        let result = evaluateCandidate(
-                            candidateTuning: candidateTuning,
-                            opponentTuning: baseTuning,
-                            config: executionConfig,
-                            baseSeeds: baseSeeds,
-                            generationIndex: generationIndex,
-                            candidateIndex: candidateOffset
-                        )
-                        return (candidateOffset, ScoredGenome(genome: genome, result: result))
-                    }
+    private static func evaluateGeneration(
+        _ tunings: [BotTuning], opponent: BotTuning, config: EvolutionExecutionConfig,
+        seeds: [UInt64], generation: Int, workers: Int
+    ) async -> [(BotTuning, CandidateEvaluationResult)] {
+        func evaluate(_ index: Int) -> CandidateEvaluationResult {
+            evaluateCandidate(candidateTuning: tunings[index], opponentTuning: opponent,
+                              config: config, baseSeeds: seeds, generationIndex: generation, candidateIndex: index)
+        }
+
+        if workers == 1 {
+            return tunings.indices.map { (tunings[$0], evaluate($0)) }
+        }
+        var ordered: [(BotTuning, CandidateEvaluationResult)] = []
+        for start in stride(from: 0, to: tunings.count, by: workers) {
+            let end = min(start + workers, tunings.count)
+            let batch = await withTaskGroup(of: (Int, CandidateEvaluationResult).self) { group in
+                for index in start..<end {
+                    group.addTask { (index, evaluate(index)) }
                 }
-                var pairs: [(Int, ScoredGenome)] = []
-                for await pair in group {
-                    pairs.append(pair)
-                }
-                return pairs.sorted(by: { $0.0 < $1.0 }).map(\.1)
+                var results: [(Int, CandidateEvaluationResult)] = []
+                for await result in group { results.append(result) }
+                return results.sorted { $0.0 < $1.0 }
             }
-            ordered.append(contentsOf: chunkResults)
+            ordered.append(contentsOf: batch.map { (tunings[$0.0], $0.1) })
         }
         return ordered
     }
@@ -804,7 +767,8 @@ extension BotSelfPlayEvolutionEngine {
         candidateTuning: BotTuning,
         opponentTuning: BotTuning,
         config: SelfPlayEvolutionConfig = SelfPlayEvolutionConfig(),
-        seed: UInt64 = 0x5EED
+        seed: UInt64 = 0x5EED,
+        measureDecisionCoverage: Bool = false
     ) -> SelfPlayHeadToHeadValidationResult {
         let playerCount = min(4, max(3, config.playerCount))
         let cardsRange = normalizedCardsPerRoundRange(
@@ -827,12 +791,15 @@ extension BotSelfPlayEvolutionEngine {
             rotateCandidateAcrossSeats: config.rotateCandidateAcrossSeats,
             fitnessScoring: fitnessScoring
         )
+        let coverage = measureDecisionCoverage ? DecisionCoverage(candidate: candidateTuning, baseline: opponentTuning) : nil
         let breakdown = evaluateCandidateTuning(
             candidateTuning: candidateTuning,
             opponentTuning: opponentTuning,
-            context: evaluationContext
+            context: evaluationContext, coverage: coverage
         )
-        return headToHeadValidationResult(from: breakdown)
+        var result = headToHeadValidationResult(from: breakdown)
+        result.decisionChanges = coverage?.counts ?? [:]
+        return result
     }
 
     private static func isLexicographicallySmaller(

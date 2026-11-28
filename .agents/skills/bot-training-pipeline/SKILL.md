@@ -38,7 +38,15 @@ full-match (4-block, seat-rotated) profiles.
 - `battle` — high-budget decisive runs; final acceptance level.
 - `esab` variants add early stopping (`--early-stop-*`) and A/B holdout
   validation (`--ab-validate`, disjoint holdout seed list).
-- Final ensembles train across the fixed seed list with median aggregation.
+- Final ensembles compare individual runs, their aggregate and the checked-in preset
+  on a separate selection panel. Use `--ab-validation-seed-list` for that panel.
+  Historical holdout lists are development data.
+- A/B validation freezes both tunings, scoring, effective search flags, source commit,
+  command and deal schedule version before opening the final panel. A fresh panel
+  is generated when omitted. Use `--selection-only true` for repeated development runs.
+  To reproduce a final check, pass `--candidate-input <snapshot.json>` to
+  `scripts/run_bot_ab_comparison_snapshot.sh`. An explicit `--holdout-seed-list`
+  evaluates the frozen pair on another disjoint panel.
 
 ## Acceptance gate for tuning replacement
 

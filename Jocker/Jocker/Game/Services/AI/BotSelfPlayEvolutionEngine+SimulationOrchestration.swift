@@ -27,7 +27,8 @@ extension BotSelfPlayEvolutionEngine {
         tuningsBySeat: [BotTuning],
         rounds: Int,
         cardsPerRoundRange: ClosedRange<Int>,
-        seed: UInt64
+        seed: UInt64,
+        coverage: DecisionCoverage? = nil
     ) -> SimulatedGameRun {
         let playerCount = tuningsBySeat.count
         var rng = SelfPlayRandomGenerator(seed: seed)
@@ -48,6 +49,9 @@ extension BotSelfPlayEvolutionEngine {
 
                 let trumpChooser = normalizedPlayerIndex(dealer + 1, playerCount: playerCount)
                 let trump = services.trumpServices[trumpChooser].selectTrump(from: hands[trumpChooser])
+                coverage?.compare(player: trumpChooser, action: "trump", groups: ["trump"]) {
+                    $0.trump.selectTrump(from: hands[trumpChooser]) != trump
+                }
                 let roundSimulation = simulateScoredRound(
                     RoundSimulationInput(
                         hands: hands,
@@ -56,7 +60,7 @@ extension BotSelfPlayEvolutionEngine {
                         trump: trump,
                         preLockedBids: nil,
                         blindSelections: nil,
-                        noTrumpControlEmphasisMultiplier: 0.75
+                        noTrumpControlEmphasisMultiplier: 0.75, coverage: coverage
                     ),
                     services: services,
                     metrics: &metrics
@@ -75,7 +79,8 @@ extension BotSelfPlayEvolutionEngine {
 
     static func simulateFullMatch(
         tuningsBySeat: [BotTuning],
-        seed: UInt64
+        seed: UInt64,
+        coverage: DecisionCoverage? = nil
     ) -> SimulatedGameRun {
         let playerCount = tuningsBySeat.count
         var rng = SelfPlayRandomGenerator(seed: seed)
@@ -84,30 +89,13 @@ extension BotSelfPlayEvolutionEngine {
         let blockDeals = GameConstants.allBlockDeals(playerCount: playerCount)
 
         var metrics = SimulationMetricsAccumulator(playerCount: playerCount)
-        var dealer = Int.random(in: 0..<playerCount, using: &rng)
+        let match = SimulationMatch(playerCount: playerCount, initialDealer: Int.random(in: 0..<playerCount, using: &rng))
 
         for (blockIndex, dealsInBlock) in blockDeals.enumerated() {
             let blockNumber = blockIndex + 1
-            var blockRoundResults = Array(repeating: [RoundResult](), count: playerCount)
-            var blockBaseScores = Array(repeating: 0, count: playerCount)
-
             for cardsInRound in dealsInBlock {
                 autoreleasepool {
-                    let roundDeal = dealRoundForFullMatch(
-                        cardsPerPlayer: cardsInRound,
-                        playerCount: playerCount,
-                        dealer: dealer,
-                        blockNumber: blockNumber,
-                        trumpServices: services.trumpServices,
-                        using: &rng
-                    )
-                    let hands = roundDeal.hands
-                    let trump = roundDeal.trump
-
-                    let totalsIncludingCurrentBlock = (0..<playerCount).map { index in
-                        metrics.totalScores[index] + blockBaseScores[index]
-                    }
-
+                    let dealer = match.state.currentDealer
                     let blindContext: PreDealBlindContext
                     if blockNumber == GameBlock.fourth.rawValue {
                         blindContext = resolvePreDealBlindContext(
@@ -115,7 +103,8 @@ extension BotSelfPlayEvolutionEngine {
                             cardsInRound: cardsInRound,
                             playerCount: playerCount,
                             biddingServices: services.biddingServices,
-                            totalScoresIncludingCurrentBlock: totalsIncludingCurrentBlock
+                            totalScoresIncludingCurrentBlock: match.scores.totalScoresIncludingCurrentBlock,
+                            match: match, coverage: coverage
                         )
                     } else {
                         blindContext = PreDealBlindContext(
@@ -127,6 +116,18 @@ extension BotSelfPlayEvolutionEngine {
                             chosenWhenLeading: Array(repeating: false, count: playerCount)
                         )
                     }
+
+                    let roundDeal = dealRoundForFullMatch(
+                        cardsPerPlayer: cardsInRound,
+                        playerCount: playerCount,
+                        dealer: dealer,
+                        blockNumber: blockNumber,
+                        trumpServices: services.trumpServices,
+                        coverage: coverage,
+                        using: &rng
+                    )
+                    let hands = roundDeal.hands
+                    let trump = roundDeal.trump
 
                     let noTrumpControlEmphasisMultiplier =
                         (blockNumber == GameBlock.first.rawValue ||
@@ -150,25 +151,21 @@ extension BotSelfPlayEvolutionEngine {
                             trump: trump,
                             preLockedBids: blindContext.lockedBids,
                             blindSelections: blindContext.blindSelections,
-                            noTrumpControlEmphasisMultiplier: noTrumpControlEmphasisMultiplier
+                            noTrumpControlEmphasisMultiplier: noTrumpControlEmphasisMultiplier,
+                            match: match, coverage: coverage
                         ),
                         services: services,
                         metrics: &metrics
                     )
                     let roundResults = roundSimulation.roundResults
 
-                    appendRoundResultsToBlock(
-                        roundResults,
-                        blockRoundResults: &blockRoundResults,
-                        blockBaseScores: &blockBaseScores
-                    )
-
-                    dealer = normalizedPlayerIndex(dealer + 1, playerCount: playerCount)
+                    match.scores.recordRoundResults(roundResults)
+                    match.state.startNewRound()
                 }
             }
 
             let finalizedBlockOutcome = finalizeBlockScores(
-                blockRoundResults: blockRoundResults,
+                blockRoundResults: match.scores.currentBlockRoundResults,
                 blockNumber: blockNumber,
                 playerCount: playerCount
             )
@@ -176,6 +173,7 @@ extension BotSelfPlayEvolutionEngine {
                 blockOutcome: finalizedBlockOutcome,
                 playerCount: playerCount
             )
+            match.scores.finalizeBlock(blockNumber: blockNumber)
             metrics.addFinalScores(finalizedBlockOutcome.finalScores)
         }
 
@@ -185,26 +183,13 @@ extension BotSelfPlayEvolutionEngine {
         )
     }
 
-    static func appendRoundResultsToBlock(
-        _ roundResults: [RoundResult],
-        blockRoundResults: inout [[RoundResult]],
-        blockBaseScores: inout [Int]
-    ) {
-        for (playerIndex, roundResult) in roundResults.enumerated() {
-            guard blockRoundResults.indices.contains(playerIndex) else { continue }
-            blockRoundResults[playerIndex].append(roundResult)
-            if blockBaseScores.indices.contains(playerIndex) {
-                blockBaseScores[playerIndex] += roundResult.score
-            }
-        }
-    }
-
     static func dealRoundForFullMatch(
         cardsPerPlayer: Int,
         playerCount: Int,
         dealer: Int,
         blockNumber: Int,
         trumpServices: [BotTrumpSelectionService],
+        coverage: DecisionCoverage? = nil,
         using rng: inout SelfPlayRandomGenerator
     ) -> FullMatchRoundDeal {
         var deckCards = Deck().cards
@@ -241,6 +226,10 @@ extension BotSelfPlayEvolutionEngine {
             from: initialDeal.hands[trumpChooser],
             isPlayerChosenTrumpStage: true
         )
+
+        coverage?.compare(player: trumpChooser, action: "trump", groups: ["trump"]) { variant in
+            variant.trump.selectTrump(from: initialDeal.hands[trumpChooser], isPlayerChosenTrumpStage: true) != trump
+        }
 
         let remainingCards = max(0, cardsPerPlayer - cardsBeforeChoice)
         var fullHands = initialDeal.hands

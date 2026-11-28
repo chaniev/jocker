@@ -25,6 +25,8 @@ usage() {
                                     Профиль запуска (по умолчанию: compare-v1)
   --difficulty <easy|normal|hard>   Базовый пресет (по умолчанию: hard)
   --seed-list <a,b,c>               Seed-list обучения (переопределяет профиль)
+  --candidate-input <path>          Replay the frozen candidate without evolution
+  --selection-seed-list <a,b,c>     Development panel for finalist selection
   --holdout-seed-list <a,b,c>       Holdout seed-list для A/B (переопределяет профиль)
   --population-size <int>           Переопределить размер популяции
   --generations <int>               Переопределить число поколений
@@ -138,7 +140,7 @@ write_ab_metrics_file() {
     echo "available=true"
     echo "label=$label"
     awk '
-      /^summary\.mean / {
+      /^summary\.(mean|pooled) / {
         metric = $2
         delete values
         for (i = 3; i <= NF; i++) {
@@ -244,6 +246,8 @@ profile="compare-v1"
 difficulty="hard"
 seed_list=""
 holdout_seed_list=""
+selection_seed_list=""
+candidate_input=""
 population_size=""
 generations=""
 games_per_candidate=""
@@ -271,6 +275,16 @@ while (($# > 0)); do
     --seed-list)
       seed_list="${2:-}"
       require_value "$seed_list" "--seed-list"
+      shift 2
+      ;;
+    --candidate-input)
+      candidate_input="${2:-}"
+      require_value "$candidate_input" "--candidate-input"
+      shift 2
+      ;;
+    --selection-seed-list)
+      selection_seed_list="${2:-}"
+      require_value "$selection_seed_list" "--selection-seed-list"
       shift 2
       ;;
     --holdout-seed-list)
@@ -378,7 +392,7 @@ case "$profile" in
 esac
 
 seed_list="${seed_list:-$profile_seed_list}"
-holdout_seed_list="${holdout_seed_list:-$profile_holdout_seed_list}"
+selection_seed_list="${selection_seed_list:-$profile_holdout_seed_list}"
 population_size="${population_size:-$profile_population_size}"
 generations="${generations:-$profile_generations}"
 games_per_candidate="${games_per_candidate:-$profile_games_per_candidate}"
@@ -453,10 +467,15 @@ cmd=(
   --rotate-candidate-across-seats true
   --show-progress "$show_progress"
   --ab-validate true
-  --ab-validation-seed-list "$seed_list"
+  --ab-validation-seed-list "$selection_seed_list"
+  --candidate-output "$run_dir/candidate.json"
   --ab-validation-games-per-candidate "$ab_validation_games_per_candidate"
   --output "$log_path"
 )
+
+if [[ -n "$candidate_input" ]]; then
+  cmd=("$train_script_abs" --candidate-input "$candidate_input" --output "$log_path")
+fi
 
 if [[ -n "$holdout_seed_list" ]]; then
   cmd+=(--ab-validation-holdout-seed-list "$holdout_seed_list")

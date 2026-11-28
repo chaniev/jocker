@@ -8,8 +8,8 @@
 import Foundation
 
 /// Централизованные коэффициенты и тайминги для ИИ ботов.
-struct BotTuning {
-    struct TurnStrategy {
+struct BotTuning: Codable, Hashable {
+    struct TurnStrategy: Codable, Hashable {
         /// Допуск при сравнении utility-кандидатов.
         /// Пример: `0.001` чаще считает близкие варианты равными.
         var utilityTieTolerance: Double
@@ -126,7 +126,7 @@ struct BotTuning {
         var powerNormalizationValue: Double
     }
 
-    struct Bidding {
+    struct Bidding: Codable, Hashable {
         /// Вклад джокера в оценку ожидаемых взяток при заказе.
         /// Пример: `1.3` повышает заказ при наличии джокеров на руке.
         var expectedJokerPower: Double
@@ -175,7 +175,7 @@ struct BotTuning {
         var blindCatchUpConservativeTargetShare: Double
     }
 
-    struct TrumpSelection {
+    struct TrumpSelection: Codable, Hashable {
         /// Базовая сила одной карты масти при выборе козыря.
         /// Пример: `0.60` делает даже средние мастевые наборы "сильнее".
         var cardBasePower: Double
@@ -198,7 +198,7 @@ struct BotTuning {
         var jokerSynergyControlWeight: Double
     }
 
-    struct Timing {
+    struct Timing: Codable, Hashable {
         /// Задержка перед ходом бота в фазе игры.
         /// Пример: `0.20` делает ходы бота визуально быстрее.
         var playingBotTurnDelay: TimeInterval

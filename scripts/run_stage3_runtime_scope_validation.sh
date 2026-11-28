@@ -13,15 +13,15 @@ Purpose:
     2. critical-runtime       (runtimePolicy-only: ranking + rollout + opponentModeling)
     3. full-scope             (legacy scope + runtimePolicy, with endgame + jokerDeclaration)
 
-  The harness aggregates training/holdout effect sizes into a single summary.txt and
-  gates full-scope execution on the critical-runtime holdout result unless
+  The harness aggregates training/selection effect sizes into a single summary.txt and
+  gates full-scope execution on the critical-runtime selection result unless
   --force-full-scope is provided.
 
 Options:
   --profile <compare-v1|medium|smoke>
                                  Compare profile to use (default: compare-v1)
   --show-progress <true|false>   Forwarded to compare harness (default: false)
-  --force-full-scope             Run full-scope even if critical-runtime holdout gate fails
+  --force-full-scope             Run full-scope even if critical-runtime selection gate fails
   --output-root <path>           Root artifacts directory
                                  (default: .derivedData/stage3-runtime-scope-runs)
   --compare-script <path>        Path to run_bot_ab_comparison_snapshot.sh
@@ -259,7 +259,7 @@ print_cmd() {
   )
   if ((${#extra_train_args[@]} > 0 || $# > 0)); then
     cmd+=(--)
-    cmd+=("$@")
+    cmd+=(--selection-only true "$@")
     if ((${#extra_train_args[@]} > 0)); then
       cmd+=("${extra_train_args[@]}")
     fi
@@ -308,7 +308,7 @@ run_scope() {
   if ((${#scope_args[@]} > 0 || ${#extra_train_args[@]} > 0)); then
     cmd+=(--)
     if ((${#scope_args[@]} > 0)); then
-      cmd+=("${scope_args[@]}")
+      cmd+=(--selection-only true "${scope_args[@]}")
     fi
     if ((${#extra_train_args[@]} > 0)); then
       cmd+=("${extra_train_args[@]}")
@@ -351,21 +351,19 @@ critical_summary_path="$critical_run_dir/summary.txt"
 old_status="$(extract_metric "status" "$old_summary_path" 2>/dev/null || printf 'failed\n')"
 critical_status="$(extract_metric "status" "$critical_summary_path" 2>/dev/null || printf 'failed\n')"
 
-old_primary_final="$(extract_metric "abPrimaryFinalFitnessEffectSize" "$old_summary_path" 2>/dev/null || true)"
-old_holdout_final="$(extract_metric "abHoldoutFinalFitnessEffectSize" "$old_summary_path" 2>/dev/null || true)"
-critical_primary_final="$(extract_metric "abPrimaryFinalFitnessEffectSize" "$critical_summary_path" 2>/dev/null || true)"
-critical_holdout_final="$(extract_metric "abHoldoutFinalFitnessEffectSize" "$critical_summary_path" 2>/dev/null || true)"
+old_selection_final="$(extract_metric "abPrimaryFinalFitnessEffectSize" "$old_summary_path" 2>/dev/null || true)"
+critical_selection_final="$(extract_metric "abPrimaryFinalFitnessEffectSize" "$critical_summary_path" 2>/dev/null || true)"
 
-critical_holdout_gate="fail"
-critical_holdout_gate_reason="missing_metrics"
+critical_selection_gate="fail"
+critical_selection_gate_reason="missing_metrics"
 if [[ "$old_status" == "passed" && "$critical_status" == "passed" ]] &&
-   is_number "${old_holdout_final:-}" &&
-   is_number "${critical_holdout_final:-}"; then
-  if compare_gt "$critical_holdout_final" "0.0" && compare_ge "$critical_holdout_final" "$old_holdout_final"; then
-    critical_holdout_gate="pass"
-    critical_holdout_gate_reason="critical_holdout_finalFitness_effect_size_is_positive_and_not_worse_than_old_scope"
+   is_number "${old_selection_final:-}" &&
+   is_number "${critical_selection_final:-}"; then
+  if compare_gt "$critical_selection_final" "0.0" && compare_ge "$critical_selection_final" "$old_selection_final"; then
+    critical_selection_gate="pass"
+    critical_selection_gate_reason="critical_selection_finalFitness_effect_size_is_positive_and_not_worse_than_old_scope"
   else
-    critical_holdout_gate_reason="critical_holdout_finalFitness_effect_size_did_not_clear_positive_not-worse-than-old gate"
+    critical_selection_gate_reason="critical_selection_finalFitness_effect_size_did_not_clear_positive_not-worse-than-old gate"
   fi
 fi
 
@@ -374,15 +372,14 @@ full_exit_code="skipped"
 full_run_dir=""
 full_summary_path=""
 full_status="skipped"
-full_primary_final=""
-full_holdout_final=""
-full_gate_reason="skipped_by_critical_holdout_gate"
+full_selection_final=""
+full_gate_reason="skipped_by_critical_selection_gate"
 
-if [[ "$critical_holdout_gate" == "pass" || "$force_full_scope" == true ]]; then
-  if [[ "$force_full_scope" == true && "$critical_holdout_gate" != "pass" ]]; then
+if [[ "$critical_selection_gate" == "pass" || "$force_full_scope" == true ]]; then
+  if [[ "$force_full_scope" == true && "$critical_selection_gate" != "pass" ]]; then
     full_gate_reason="forced_by_flag"
   else
-    full_gate_reason="critical_holdout_gate_passed"
+    full_gate_reason="critical_selection_gate_passed"
   fi
 
   full_scope_output="$(run_scope "full-scope" "$full_root" "${full_scope_args[@]}")"
@@ -390,27 +387,26 @@ if [[ "$critical_holdout_gate" == "pass" || "$force_full_scope" == true ]]; then
   full_run_dir="$(printf '%s\n' "$full_scope_output" | sed -n '2p')"
   full_summary_path="$full_run_dir/summary.txt"
   full_status="$(extract_metric "status" "$full_summary_path" 2>/dev/null || printf 'failed\n')"
-  full_primary_final="$(extract_metric "abPrimaryFinalFitnessEffectSize" "$full_summary_path" 2>/dev/null || true)"
-  full_holdout_final="$(extract_metric "abHoldoutFinalFitnessEffectSize" "$full_summary_path" 2>/dev/null || true)"
+  full_selection_final="$(extract_metric "abPrimaryFinalFitnessEffectSize" "$full_summary_path" 2>/dev/null || true)"
   full_scope_executed=true
 fi
 
 recommended_scope="none"
-recommended_holdout_final=""
-if [[ "$old_status" == "passed" ]] && is_number "${old_holdout_final:-}"; then
+recommended_selection_final=""
+if [[ "$old_status" == "passed" ]] && is_number "${old_selection_final:-}"; then
   recommended_scope="old-scope"
-  recommended_holdout_final="$old_holdout_final"
+  recommended_selection_final="$old_selection_final"
 fi
-if [[ "$critical_status" == "passed" ]] && is_number "${critical_holdout_final:-}"; then
-  if [[ -z "$recommended_holdout_final" ]] || compare_gt "$critical_holdout_final" "$recommended_holdout_final"; then
+if [[ "$critical_status" == "passed" ]] && is_number "${critical_selection_final:-}"; then
+  if [[ -z "$recommended_selection_final" ]] || compare_gt "$critical_selection_final" "$recommended_selection_final"; then
     recommended_scope="critical-runtime"
-    recommended_holdout_final="$critical_holdout_final"
+    recommended_selection_final="$critical_selection_final"
   fi
 fi
-if [[ "$full_status" == "passed" ]] && is_number "${full_holdout_final:-}"; then
-  if [[ -z "$recommended_holdout_final" ]] || compare_gt "$full_holdout_final" "$recommended_holdout_final"; then
+if [[ "$full_status" == "passed" ]] && is_number "${full_selection_final:-}"; then
+  if [[ -z "$recommended_selection_final" ]] || compare_gt "$full_selection_final" "$recommended_selection_final"; then
     recommended_scope="full-scope"
-    recommended_holdout_final="$full_holdout_final"
+    recommended_selection_final="$full_selection_final"
   fi
 fi
 
@@ -418,7 +414,7 @@ overall_status="passed"
 if [[ "$old_status" != "passed" || "$critical_status" != "passed" ]]; then
   overall_status="failed"
 fi
-if [[ "$critical_holdout_gate" != "pass" ]]; then
+if [[ "$critical_selection_gate" != "pass" ]]; then
   overall_status="failed"
 fi
 if [[ "$full_scope_executed" == true && "$full_status" != "passed" ]]; then
@@ -432,34 +428,29 @@ fi
   echo "commands_file=$command_path"
   echo "force_full_scope=$force_full_scope"
   echo "full_scope_executed=$full_scope_executed"
-  echo "critical_holdout_gate=$critical_holdout_gate"
-  echo "critical_holdout_gate_reason=$critical_holdout_gate_reason"
+  echo "critical_selection_gate=$critical_selection_gate"
+  echo "critical_selection_gate_reason=$critical_selection_gate_reason"
   echo "full_scope_gate_reason=$full_gate_reason"
   echo "recommended_scope=$recommended_scope"
-  echo "recommended_holdout_finalFitness_effect_size=${recommended_holdout_final:-}"
+  echo "recommended_selection_finalFitness_effect_size=${recommended_selection_final:-}"
   echo "scope.old.exit_code=$old_exit_code"
   echo "scope.old.status=$old_status"
   echo "scope.old.run_dir=$old_run_dir"
   echo "scope.old.summary=$old_summary_path"
-  echo "scope.old.training.finalFitnessEffectSize=${old_primary_final:-}"
-  echo "scope.old.holdout.finalFitnessEffectSize=${old_holdout_final:-}"
+  echo "scope.old.selection.finalFitnessEffectSize=${old_selection_final:-}"
   echo "scope.critical.exit_code=$critical_exit_code"
   echo "scope.critical.status=$critical_status"
   echo "scope.critical.run_dir=$critical_run_dir"
   echo "scope.critical.summary=$critical_summary_path"
-  echo "scope.critical.training.finalFitnessEffectSize=${critical_primary_final:-}"
-  echo "scope.critical.holdout.finalFitnessEffectSize=${critical_holdout_final:-}"
-  echo "scope.critical.deltaVsOld.training.finalFitnessEffectSize=$(format_delta "${critical_primary_final:-}" "${old_primary_final:-}")"
-  echo "scope.critical.deltaVsOld.holdout.finalFitnessEffectSize=$(format_delta "${critical_holdout_final:-}" "${old_holdout_final:-}")"
+  echo "scope.critical.selection.finalFitnessEffectSize=${critical_selection_final:-}"
+  echo "scope.critical.deltaVsOld.selection.finalFitnessEffectSize=$(format_delta "${critical_selection_final:-}" "${old_selection_final:-}")"
   echo "scope.full.exit_code=$full_exit_code"
   echo "scope.full.status=$full_status"
   echo "scope.full.run_dir=${full_run_dir:-}"
   echo "scope.full.summary=${full_summary_path:-}"
-  echo "scope.full.training.finalFitnessEffectSize=${full_primary_final:-}"
-  echo "scope.full.holdout.finalFitnessEffectSize=${full_holdout_final:-}"
-  echo "scope.full.deltaVsCritical.training.finalFitnessEffectSize=$(format_delta "${full_primary_final:-}" "${critical_primary_final:-}")"
-  echo "scope.full.deltaVsCritical.holdout.finalFitnessEffectSize=$(format_delta "${full_holdout_final:-}" "${critical_holdout_final:-}")"
-  echo "checks=old-scope,critical-runtime,critical-holdout-gate,full-scope-if-gated"
+  echo "scope.full.selection.finalFitnessEffectSize=${full_selection_final:-}"
+  echo "scope.full.deltaVsCritical.selection.finalFitnessEffectSize=$(format_delta "${full_selection_final:-}" "${critical_selection_final:-}")"
+  echo "checks=old-scope,critical-runtime,critical-selection-gate,full-scope-if-gated"
 } > "$summary_path"
 
 echo ""

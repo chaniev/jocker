@@ -10,9 +10,9 @@ import Foundation
 /// Единый runtime policy для нетюнимых AI-коэффициентов.
 /// Хранится внутри `BotTuning`, чтобы все active bot config dependencies
 /// передавались одним объектом, а не через `static let` в сервисах.
-struct BotRuntimePolicy {
-    struct Ranking {
-        struct JokerDeclaration {
+struct BotRuntimePolicy: Codable, Hashable {
+    struct Ranking: Codable, Hashable {
+        struct JokerDeclaration: Codable, Hashable {
             var earlyPhaseTrickCap: Double
             var blindUtilityMultiplier: Double
             /// Фазовые множители early spend (baseline 1.0).
@@ -148,7 +148,7 @@ struct BotRuntimePolicy {
             var earlyWishPenaltyReserveWeight: Double
         }
 
-        struct MoveComposition {
+        struct MoveComposition: Codable, Hashable {
             var lateExactBidDumpBase: Double
             var lateExactBidDumpProgressBase: Double
             var lateExactBidDumpProgressWeight: Double
@@ -289,8 +289,8 @@ struct BotRuntimePolicy {
         var utilityTieTolerance: Double
     }
 
-    struct Bidding {
-        struct BidSelection {
+    struct Bidding: Codable, Hashable {
+        struct BidSelection: Codable, Hashable {
             var utilityTieTolerance: Double
             var optimalityPenaltyBase: Double
             var optimalityPenaltyProgress: Double
@@ -302,7 +302,7 @@ struct BotRuntimePolicy {
             var scoreGapPenaltyNoForbidden: Double
         }
 
-        struct BlindPolicy {
+        struct BlindPolicy: Codable, Hashable {
             var riskScoreBase: Double
             var catchUpThresholdBonus: Double
             var desperateThresholdBonus: Double
@@ -344,7 +344,7 @@ struct BotRuntimePolicy {
             var phaseBlock4: PhaseMultipliers
         }
 
-        struct BlindMonteCarlo {
+        struct BlindMonteCarlo: Codable, Hashable {
             var minimumIterations: Int
             var maximumIterations: Int
             var iterationsPerCard: Int
@@ -376,8 +376,8 @@ struct BotRuntimePolicy {
         var blindMonteCarlo: BlindMonteCarlo
     }
 
-    struct Evaluator {
-        struct LeadControlReserve {
+    struct Evaluator: Codable, Hashable {
+        struct LeadControlReserve: Codable, Hashable {
             var nonRegularCardValue: Double
             var trumpAceValue: Double
             var trumpKingValue: Double
@@ -392,7 +392,7 @@ struct BotRuntimePolicy {
             var extraTrumpCountBonusPerCard: Double
         }
 
-        struct PreferredControlSuit {
+        struct PreferredControlSuit: Codable, Hashable {
             var baseScore: Double
             var aceBonus: Double
             var kingBonus: Double
@@ -410,7 +410,7 @@ struct BotRuntimePolicy {
         var preferredControlSuit: PreferredControlSuit
     }
 
-    struct Rollout {
+    struct Rollout: Codable, Hashable {
         var topCandidateCount: Int
         var utilityTieTolerance: Double
         var minimumIterations: Int
@@ -438,7 +438,7 @@ struct BotRuntimePolicy {
         var phaseUtilityAdjustment: PhaseMultipliers
     }
 
-    struct Endgame {
+    struct Endgame: Codable, Hashable {
         var solverHandSizeThreshold: Int
         var minimumCandidateCount: Int
         var minimumIterations: Int
@@ -449,7 +449,7 @@ struct BotRuntimePolicy {
         var adjustmentCap: Double
     }
 
-    struct Simulation {
+    struct Simulation: Codable, Hashable {
         var chaseJokerPower: Double
         var dumpJokerPower: Double
         var trumpBonus: Double
@@ -458,7 +458,7 @@ struct BotRuntimePolicy {
         var highRankBonus: Double
     }
 
-    struct HandStrength {
+    struct HandStrength: Codable, Hashable {
         var trumpSelectionControlTopRankWeight: Double
         var trumpSelectionControlSequenceWeight: Double
         var noTrumpJokerSupportHighCardWeight: Double
@@ -466,19 +466,19 @@ struct BotRuntimePolicy {
         var sequenceStrengthNormalizationDivisor: Double
     }
 
-    struct Heuristics {
-        struct HoldBlend {
+    struct Heuristics: Codable, Hashable {
+        struct HoldBlend: Codable, Hashable {
             var legalAwareSimulationWeight: Double
             var distributionWeight: Double
         }
 
-        struct LegalAwareSimulationCardPower {
+        struct LegalAwareSimulationCardPower: Codable, Hashable {
             var jokerPower: Double
             var trumpBonus: Double
             var leadSuitBonus: Double
         }
 
-        struct ThreatPhase {
+        struct ThreatPhase: Codable, Hashable {
             var jokerResourceWeight: Double
             var trumpResourceWeight: Double
             var highRankThreshold: Rank
@@ -493,14 +493,14 @@ struct BotRuntimePolicy {
             var maxMultiplier: Double
         }
 
-        struct ThreatPosition {
+        struct ThreatPosition: Codable, Hashable {
             var leadMultiplier: Double
             var secondSeatMultiplier: Double
             var middleSeatMultiplier: Double
             var lastSeatMultiplier: Double
         }
 
-        struct ThreatHistory {
+        struct ThreatHistory: Codable, Hashable {
             var jokerSeenBoost: Double
             var jokerLeadPositionMultiplier: Double
             var jokerFollowPositionMultiplier: Double
@@ -542,7 +542,7 @@ struct BotRuntimePolicy {
         var endgameHandSizeThreshold: Int { legalAwareEndgameHandSizeThreshold }
     }
 
-    struct OpponentModeling {
+    struct OpponentModeling: Codable, Hashable {
         var opponentDisciplineNeutralValue: Double
         var opponentDisciplineMismatchWeight: Double
         var opponentDisciplineNormalizationWeight: Double

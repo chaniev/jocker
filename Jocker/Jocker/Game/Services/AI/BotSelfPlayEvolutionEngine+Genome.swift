@@ -655,6 +655,8 @@ extension BotSelfPlayEvolutionEngine {
             masked.phaseRankingScale = 1.0
             masked.phaseRolloutScale = 1.0
             masked.phaseJokerScale = 1.0
+        }
+        if !config.tunePhasePolicy && !config.tuneBlindPhaseOnly {
             masked.phaseBlindScale = 1.0
         }
 

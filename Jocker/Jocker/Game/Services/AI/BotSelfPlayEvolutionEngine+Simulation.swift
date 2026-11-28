@@ -18,6 +18,22 @@ extension BotSelfPlayEvolutionEngine {
         return numerator / denominator
     }
 
+    struct SimulationMatch {
+        let state: GameState
+        let scores: ScoreManager
+
+        init(playerCount: Int, initialDealer: Int) {
+            self.state = GameState(playerCount: playerCount)
+            self.scores = ScoreManager(playerCount: playerCount)
+            self.state.startGame(initialDealerIndex: initialDealer)
+        }
+
+        func context(for player: Int) -> BotMatchContext? {
+            BotMatchContextBuilder.build(gameState: self.state, scoreManager: self.scores,
+                                        playerIndex: player, playerCount: self.state.playerCount)
+        }
+    }
+
     struct PreDealBlindContext {
         let lockedBids: [Int]
         let blindSelections: [Bool]
@@ -136,12 +152,13 @@ extension BotSelfPlayEvolutionEngine {
         rounds: Int,
         cardsPerRoundRange: ClosedRange<Int>,
         seed: UInt64,
-        useFullMatchRules: Bool
+        useFullMatchRules: Bool,
+        coverage: DecisionCoverage? = nil
     ) -> SimulatedGameRun {
         if useFullMatchRules {
             return simulateFullMatch(
                 tuningsBySeat: tuningsBySeat,
-                seed: seed
+                seed: seed, coverage: coverage
             )
         }
 
@@ -149,7 +166,7 @@ extension BotSelfPlayEvolutionEngine {
             tuningsBySeat: tuningsBySeat,
             rounds: rounds,
             cardsPerRoundRange: cardsPerRoundRange,
-            seed: seed
+            seed: seed, coverage: coverage
         )
     }
 }

@@ -2,7 +2,7 @@
 
 ## Metadata
 
-- source_task: [TASK-003](../tasks-ready/TASK-003-self-play-selection.md)
+- source_task: [TASK-003](../implementation/TASK-003-self-play-selection.md)
 - requirements: none — изменения относятся к симулятору, поиску и проверке кандидата в инструментах обучения, поставка игровых пресетов вынесена в отдельное решение
 - branch: codex/TASK-003-self-play-selection
 - readiness: yes

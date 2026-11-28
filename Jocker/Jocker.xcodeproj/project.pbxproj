@@ -158,6 +158,7 @@
 			55DBCC2AF3CB4CB5A8691B99 /* BotSelfPlayEvolutionEngine+Evolution.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44033D2C144549D39F01F479 /* BotSelfPlayEvolutionEngine+Evolution.swift */; };
 			CF3657CE446742EDB89D493C /* BotSelfPlayEvolutionEngine+Simulation.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA99B92647554B5590EDBD18 /* BotSelfPlayEvolutionEngine+Simulation.swift */; };
 			C86010012FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C86020012FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationMetrics.swift */; };
+			94379EB977894B0C9B70A47B /* BotSelfPlayEvolutionEngine+DecisionCoverage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31DF556EF33D473E938EF56F /* BotSelfPlayEvolutionEngine+DecisionCoverage.swift */; };
 			C86010022FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationBlindBidding.swift in Sources */ = {isa = PBXBuildFile; fileRef = C86020022FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationBlindBidding.swift */; };
 			C86010032FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationRoundEvaluation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C86020032FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationRoundEvaluation.swift */; };
 			C86010042FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationOrchestration.swift in Sources */ = {isa = PBXBuildFile; fileRef = C86020042FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationOrchestration.swift */; };
@@ -469,6 +470,7 @@
 			44033D2C144549D39F01F479 /* BotSelfPlayEvolutionEngine+Evolution.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BotSelfPlayEvolutionEngine+Evolution.swift"; sourceTree = "<group>"; };
 			EA99B92647554B5590EDBD18 /* BotSelfPlayEvolutionEngine+Simulation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BotSelfPlayEvolutionEngine+Simulation.swift"; sourceTree = "<group>"; };
 			C86020012FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BotSelfPlayEvolutionEngine+SimulationMetrics.swift"; sourceTree = "<group>"; };
+			31DF556EF33D473E938EF56F /* BotSelfPlayEvolutionEngine+DecisionCoverage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BotSelfPlayEvolutionEngine+DecisionCoverage.swift"; sourceTree = "<group>"; };
 			C86020022FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationBlindBidding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BotSelfPlayEvolutionEngine+SimulationBlindBidding.swift"; sourceTree = "<group>"; };
 			C86020032FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationRoundEvaluation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BotSelfPlayEvolutionEngine+SimulationRoundEvaluation.swift"; sourceTree = "<group>"; };
 			C86020042FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationOrchestration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BotSelfPlayEvolutionEngine+SimulationOrchestration.swift"; sourceTree = "<group>"; };
@@ -924,6 +926,7 @@
 						44033D2C144549D39F01F479 /* BotSelfPlayEvolutionEngine+Evolution.swift */,
 						EA99B92647554B5590EDBD18 /* BotSelfPlayEvolutionEngine+Simulation.swift */,
 						C86020012FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationMetrics.swift */,
+						31DF556EF33D473E938EF56F /* BotSelfPlayEvolutionEngine+DecisionCoverage.swift */,
 						C86020022FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationBlindBidding.swift */,
 						C86020032FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationRoundEvaluation.swift */,
 						C86020042FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationOrchestration.swift */,
@@ -1758,6 +1761,7 @@
 				55DBCC2AF3CB4CB5A8691B99 /* BotSelfPlayEvolutionEngine+Evolution.swift in Sources */,
 				CF3657CE446742EDB89D493C /* BotSelfPlayEvolutionEngine+Simulation.swift in Sources */,
 				C86010012FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationMetrics.swift in Sources */,
+				94379EB977894B0C9B70A47B /* BotSelfPlayEvolutionEngine+DecisionCoverage.swift in Sources */,
 				C86010022FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationBlindBidding.swift in Sources */,
 				C86010032FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationRoundEvaluation.swift in Sources */,
 				C86010042FF700010037CA75 /* BotSelfPlayEvolutionEngine+SimulationOrchestration.swift in Sources */,

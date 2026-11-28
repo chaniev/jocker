@@ -11,17 +11,12 @@ import sys
 import tempfile
 
 
+from harness.targets import CLI_MAIN, load_project, source_membership
+
+
 def discover_sources(root):
-    paths = [root / "Jocker/Jocker/Core/GameColors.swift",
-             root / "Jocker/Jocker/Game/Nodes/CardNode.swift",
-             root / "Jocker/Jocker/Game/Nodes/TrickNode.swift"]
-    for folder in ("Jocker/JockerSelfPlayTools", "Jocker/Jocker/Models",
-                   "Jocker/Jocker/Scoring", "Jocker/Jocker/Game/Services/AI"):
-        found = sorted((root / folder).rglob("*.swift"))
-        if not found:
-            raise ValueError("No Swift sources in " + folder)
-        paths.extend(found)
-    return sorted(set(paths))
+    membership = source_membership(load_project(root))
+    return sorted(root / path for path in membership["JockerSelfPlayTools"] | {CLI_MAIN})
 
 
 def discover_toolchain():

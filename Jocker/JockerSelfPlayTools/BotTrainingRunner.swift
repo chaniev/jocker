@@ -81,7 +81,11 @@ struct BotTrainingRunner {
         var stagnationWindow = 0
         var minimumMeaningfulImprovement = 0.0
         var abValidate = true
-        var abValidationSeedList: [UInt64] = []
+        var abValidationSeedList: [UInt64] = [20260226, 20260227]
+        var candidateInput: String?
+        var candidateOutput: String?
+        var selectionOnly = false
+        var tuneBlindPhaseOnly = false
         var abValidationHoldoutSeedList: [UInt64] = []
         var abValidationGamesPerCandidate = 0
         var outputCandidateMinimumPrimaryEffectMargin = 0.03
@@ -105,13 +109,40 @@ struct BotTrainingRunner {
         }
 
         var abValidationPrimarySeeds: [UInt64] {
-            abValidationSeedList.isEmpty ? runSeeds : abValidationSeedList
+            abValidationSeedList
         }
 
         var resolvedABValidationGamesPerCandidate: Int {
             abValidationGamesPerCandidate > 0
                 ? abValidationGamesPerCandidate
                 : gamesPerCandidate
+        }
+    }
+
+    struct CandidateSnapshot: Codable {
+        let scheduleVersion: Int
+        let commit: String
+        let command: [String]
+        let training: BotTuning.SelfPlayEvolutionConfig
+        let validation: BotTuning.SelfPlayEvolutionConfig
+        let evolutionSeeds: [UInt64]
+        let selectionSeeds: [UInt64]
+        let finalSeeds: [UInt64]
+        let candidate: BotTuning
+        let opponent: BotTuning
+
+        func validate(finalSeeds: [UInt64]) throws {
+            guard self.scheduleVersion == BotSelfPlayEvolutionEngine.dealScheduleVersion else {
+                throw RunnerError.message("Unsupported deal schedule version")
+            }
+            try validateSeedPanels([self.evolutionSeeds, self.selectionSeeds, finalSeeds])
+        }
+    }
+
+    static func validateSeedPanels(_ panels: [[UInt64]]) throws {
+        let seeds = panels.flatMap { $0 }
+        guard seeds.count == Set(seeds).count else {
+            throw RunnerError.message("Duplicate seed within or across evolution, selection and final panels.")
         }
     }
 
@@ -198,7 +229,7 @@ struct BotTrainingRunner {
     static func main(arguments: [String]) -> Int32 {
         do {
             let invocation = try parse(arguments: Array(arguments.dropFirst()))
-            try run(invocation: invocation)
+            try run(invocation: invocation, arguments: arguments)
             return 0
         } catch RunnerError.usageRequested {
             print(usageText)
@@ -223,6 +254,10 @@ struct BotTrainingRunner {
 
         Options:
           --difficulty <easy|normal|hard>
+          --candidate-input <snapshot.json>   Replay the stored A/B configuration
+          --candidate-output <snapshot.json>
+          --selection-only <true|false>        Reserve the final panel for later
+          --tune-blind-phase-only <true|false>
           --seed <uint64>
           --seed-list <a,b,c>
           --ensemble-method <median|mean>
@@ -297,7 +332,17 @@ struct BotTrainingRunner {
         """
     }
 
-    private static func run(invocation: Invocation) throws {
+    private static func run(invocation: Invocation, arguments: [String]) throws {
+        if let input = invocation.candidateInput {
+            let snapshot = try JSONDecoder().decode(CandidateSnapshot.self, from: Data(contentsOf: URL(fileURLWithPath: input)))
+            let seeds = invocation.abValidationHoldoutSeedList.isEmpty ? snapshot.finalSeeds : invocation.abValidationHoldoutSeedList
+            guard !seeds.isEmpty else { throw RunnerError.message("Supply --ab-validation-holdout-seed-list for this development snapshot.") }
+            try snapshot.validate(finalSeeds: seeds)
+            print("abValidationHoldoutSeeds=\(seeds)")
+            logABValidationSet(label: "holdout", seeds: seeds, baseTuning: snapshot.opponent,
+                               tunedTuning: snapshot.candidate, config: snapshot.validation)
+            return
+        }
         let baseTuning = BotTuning(difficulty: invocation.difficulty)
         let config = BotTuning.SelfPlayEvolutionConfig(
             runMode: invocation.runMode,
@@ -354,7 +399,8 @@ struct BotTrainingRunner {
             tuneEndgamePolicy: invocation.tuneEndgamePolicy,
             tuneOpponentModelingPolicy: invocation.tuneOpponentModelingPolicy,
             tuneJokerDeclarationPolicy: invocation.tuneJokerDeclarationPolicy,
-            tunePhasePolicy: invocation.tunePhasePolicy
+            tunePhasePolicy: invocation.tunePhasePolicy,
+            tuneBlindPhaseOnly: invocation.tuneBlindPhaseOnly
         )
 
         let abValidationConfig = BotTuning.SelfPlayEvolutionConfig(
@@ -415,6 +461,7 @@ struct BotTrainingRunner {
             tunePhasePolicy: config.tunePhasePolicy
         )
 
+        let evolutionStart = ProcessInfo.processInfo.systemUptime
         let seedRuns = invocation.runSeeds.map { runSeed in
             SeedRun(
                 seed: runSeed,
@@ -433,6 +480,16 @@ struct BotTrainingRunner {
                         : nil
                 )
             )
+        }
+
+        print("evolutionSeconds=\(fmt(ProcessInfo.processInfo.systemUptime - evolutionStart))")
+        for run in seedRuns {
+            for (generation, values) in run.result.effectiveBiddingValues.enumerated() {
+                for name in values.keys.sorted() {
+                    print("seed=\(run.seed) generation=\(generation) unique.\(name)=\(values[name]!)")
+                }
+            }
+            print("evolutionSeed=\(run.seed) simulatedGames=\(run.result.simulatedGames) candidateSeconds=\(run.result.evaluationSeconds.map(fmt))")
         }
 
         if invocation.showProgress {
@@ -457,6 +514,19 @@ struct BotTrainingRunner {
             abValidationConfig: abValidationConfig
         )
         let tunedForOutput = outputCandidateSelection.chosen.tuning
+
+        if invocation.abValidate || invocation.candidateOutput != nil {
+            let output = URL(fileURLWithPath: invocation.candidateOutput ??
+                ".derivedData/bot-candidates/\(UUID().uuidString).json")
+            let snapshot = CandidateSnapshot(scheduleVersion: BotSelfPlayEvolutionEngine.dealScheduleVersion,
+                commit: ProcessInfo.processInfo.environment["JOCKER_SOURCE_COMMIT"] ?? "unknown",
+                command: arguments, training: config, validation: abValidationConfig,
+                evolutionSeeds: invocation.runSeeds, selectionSeeds: invocation.abValidationPrimarySeeds,
+                finalSeeds: invocation.abValidationHoldoutSeedList, candidate: tunedForOutput, opponent: baseTuning)
+            try FileManager.default.createDirectory(at: output.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(snapshot).write(to: output, options: .atomic)
+            print("candidateSnapshot=\(output.path)")
+        }
 
         printSummary(
             invocation: invocation,
@@ -1152,6 +1222,14 @@ struct BotTrainingRunner {
                     flag: argument,
                     minimum: 0.0
                 )
+            case "--candidate-input":
+                invocation.candidateInput = try value(after: argument, in: arguments, at: &index)
+            case "--candidate-output":
+                invocation.candidateOutput = try value(after: argument, in: arguments, at: &index)
+            case "--selection-only":
+                invocation.selectionOnly = try parseBool(try value(after: argument, in: arguments, at: &index), flag: argument)
+            case "--tune-blind-phase-only":
+                invocation.tuneBlindPhaseOnly = try parseBool(try value(after: argument, in: arguments, at: &index), flag: argument)
             case "--ab-validate":
                 invocation.abValidate = try parseBool(
                     try value(after: argument, in: arguments, at: &index),
@@ -1215,6 +1293,19 @@ struct BotTrainingRunner {
             index += 1
         }
 
+        if invocation.candidateInput == nil {
+            if invocation.selectionOnly && !invocation.abValidationHoldoutSeedList.isEmpty {
+                throw RunnerError.message("--selection-only conflicts with a final panel")
+            }
+            if invocation.abValidate && !invocation.selectionOnly && invocation.abValidationHoldoutSeedList.isEmpty {
+                var used = Set(invocation.runSeeds + invocation.abValidationPrimarySeeds)
+                while invocation.abValidationHoldoutSeedList.count < invocation.abValidationPrimarySeeds.count {
+                    let seed = UInt64.random(in: UInt64.min...UInt64.max)
+                    if used.insert(seed).inserted { invocation.abValidationHoldoutSeedList.append(seed) }
+                }
+            }
+            try validateSeedPanels([invocation.runSeeds, invocation.abValidationPrimarySeeds, invocation.abValidationHoldoutSeedList])
+        }
         return invocation
     }
 
@@ -1235,13 +1326,26 @@ struct BotTrainingRunner {
         )
         print("A=basePreset B=tunedOutput")
 
+        let started = ProcessInfo.processInfo.systemUptime
         let runs = makeABValidationRuns(
             seeds: seeds,
             baseTuning: baseTuning,
             tunedTuning: tunedTuning,
-            config: config
+            config: config, measureDecisionCoverage: label == "primary"
         )
+        print("abSeconds=\(fmt(ProcessInfo.processInfo.systemUptime - started)) simulatedGames=\(runs.count * 2 * config.gamesPerCandidate * (config.rotateCandidateAcrossSeats ? config.playerCount : 1))")
         for run in runs {
+            for (name, count) in run.bVsA.decisionChanges.sorted(by: { $0.key < $1.key }) {
+                print("seed=\(run.seed) decisionChanges.\(name)=\(count.numerator)/\(count.denominator)")
+            }
+            for (direction, result) in [("BvA", run.bVsA), ("AvB", run.aVsB)] {
+                for (name, count) in result.events.sorted(by: { $0.key < $1.key }) {
+                    print("seed=\(run.seed) \(direction) \(name)=\(count.numerator)/\(count.denominator) rate=\(count.rate.map(fmt) ?? "N/A")")
+                }
+                for (name, value) in result.contributions.sorted(by: { $0.key < $1.key }) {
+                    print("seed=\(run.seed) \(direction) contribution.\(name)=\(fmt(value))")
+                }
+            }
             print(
                 "seed=\(run.seed) " +
                 "finalFitness BvA=\(fmt(run.bVsA.finalFitness)) AvB=\(fmt(run.aVsB.finalFitness)) Badv=\(fmt(run.bVsA.finalFitness - run.aVsB.finalFitness)) | " +
@@ -1269,33 +1373,6 @@ struct BotTrainingRunner {
         let aVbPremiumAssistValues = runs.map(\.aVsB.averagePremiumAssistLoss)
         let bVaPremiumPenaltyValues = runs.map(\.bVsA.averagePremiumPenaltyTargetLoss)
         let aVbPremiumPenaltyValues = runs.map(\.aVsB.averagePremiumPenaltyTargetLoss)
-        let bVaPremiumCaptureRateValues = runs.map(\.bVsA.premiumCaptureRate)
-        let aVbPremiumCaptureRateValues = runs.map(\.aVsB.premiumCaptureRate)
-        let bVaBlindSuccessRateValues = runs.map(\.bVsA.blindSuccessRate)
-        let aVbBlindSuccessRateValues = runs.map(\.aVsB.blindSuccessRate)
-        let bVaJokerWishWinRateValues = runs.map(\.bVsA.jokerWishWinRate)
-        let aVbJokerWishWinRateValues = runs.map(\.aVsB.jokerWishWinRate)
-        let bVaEarlyJokerSpendRateValues = runs.map(\.bVsA.earlyJokerSpendRate)
-        let aVbEarlyJokerSpendRateValues = runs.map(\.aVsB.earlyJokerSpendRate)
-        let bVaPenaltyTargetRateValues = runs.map(\.bVsA.penaltyTargetRate)
-        let aVbPenaltyTargetRateValues = runs.map(\.aVsB.penaltyTargetRate)
-        let bVaBidAccuracyRateValues = runs.map(\.bVsA.bidAccuracyRate)
-        let aVbBidAccuracyRateValues = runs.map(\.aVsB.bidAccuracyRate)
-        let bVaOverbidRateValues = runs.map(\.bVsA.overbidRate)
-        let aVbOverbidRateValues = runs.map(\.aVsB.overbidRate)
-        let bVaBlindBidRateBlock4Values = runs.map(\.bVsA.blindBidRateBlock4)
-        let aVbBlindBidRateBlock4Values = runs.map(\.aVsB.blindBidRateBlock4)
-        let bVaAverageBlindBidSizeValues = runs.map(\.bVsA.averageBlindBidSize)
-        let aVbAverageBlindBidSizeValues = runs.map(\.aVsB.averageBlindBidSize)
-        let bVaBlindBidWhenBehindRateValues = runs.map(\.bVsA.blindBidWhenBehindRate)
-        let aVbBlindBidWhenBehindRateValues = runs.map(\.aVsB.blindBidWhenBehindRate)
-        let bVaBlindBidWhenLeadingRateValues = runs.map(\.bVsA.blindBidWhenLeadingRate)
-        let aVbBlindBidWhenLeadingRateValues = runs.map(\.aVsB.blindBidWhenLeadingRate)
-        let bVaEarlyLeadWishJokerRateValues = runs.map(\.bVsA.earlyLeadWishJokerRate)
-        let aVbEarlyLeadWishJokerRateValues = runs.map(\.aVsB.earlyLeadWishJokerRate)
-        let bVaLeftNeighborPremiumAssistRateValues = runs.map(\.bVsA.leftNeighborPremiumAssistRate)
-        let aVbLeftNeighborPremiumAssistRateValues = runs.map(\.aVsB.leftNeighborPremiumAssistRate)
-
         let fitnessDeltaValues = zip(bVaFitnessValues, aVbFitnessValues).map(-)
         let winRateDeltaValues = zip(bVaWinRateValues, aVbWinRateValues).map(-)
         let scoreDiffDeltaValues = zip(bVaScoreDiffValues, aVbScoreDiffValues).map(-)
@@ -1304,20 +1381,6 @@ struct BotTrainingRunner {
         let noTrumpControlDeltaValues = zip(bVaNoTrumpControlValues, aVbNoTrumpControlValues).map(-)
         let premiumAssistDeltaValues = zip(bVaPremiumAssistValues, aVbPremiumAssistValues).map(-)
         let premiumPenaltyDeltaValues = zip(bVaPremiumPenaltyValues, aVbPremiumPenaltyValues).map(-)
-        let premiumCaptureRateDeltaValues = zip(bVaPremiumCaptureRateValues, aVbPremiumCaptureRateValues).map(-)
-        let blindSuccessRateDeltaValues = zip(bVaBlindSuccessRateValues, aVbBlindSuccessRateValues).map(-)
-        let jokerWishWinRateDeltaValues = zip(bVaJokerWishWinRateValues, aVbJokerWishWinRateValues).map(-)
-        let earlyJokerSpendRateDeltaValues = zip(bVaEarlyJokerSpendRateValues, aVbEarlyJokerSpendRateValues).map(-)
-        let penaltyTargetRateDeltaValues = zip(bVaPenaltyTargetRateValues, aVbPenaltyTargetRateValues).map(-)
-        let bidAccuracyRateDeltaValues = zip(bVaBidAccuracyRateValues, aVbBidAccuracyRateValues).map(-)
-        let overbidRateDeltaValues = zip(bVaOverbidRateValues, aVbOverbidRateValues).map(-)
-        let blindBidRateBlock4DeltaValues = zip(bVaBlindBidRateBlock4Values, aVbBlindBidRateBlock4Values).map(-)
-        let averageBlindBidSizeDeltaValues = zip(bVaAverageBlindBidSizeValues, aVbAverageBlindBidSizeValues).map(-)
-        let blindBidWhenBehindRateDeltaValues = zip(bVaBlindBidWhenBehindRateValues, aVbBlindBidWhenBehindRateValues).map(-)
-        let blindBidWhenLeadingRateDeltaValues = zip(bVaBlindBidWhenLeadingRateValues, aVbBlindBidWhenLeadingRateValues).map(-)
-        let earlyLeadWishJokerRateDeltaValues = zip(bVaEarlyLeadWishJokerRateValues, aVbEarlyLeadWishJokerRateValues).map(-)
-        let leftNeighborPremiumAssistRateDeltaValues = zip(bVaLeftNeighborPremiumAssistRateValues, aVbLeftNeighborPremiumAssistRateValues).map(-)
-
         print("summary.mean finalFitness BvA=\(fmt(average(bVaFitnessValues))) AvB=\(fmt(average(aVbFitnessValues))) Badv=\(fmt(average(fitnessDeltaValues)))")
         let bVaLegacyValues = runs.map(\.bVsA.legacyFitness)
         let aVbLegacyValues = runs.map(\.aVsB.legacyFitness)
@@ -1335,19 +1398,22 @@ struct BotTrainingRunner {
         print("summary.mean noTrumpControlUnderbidLoss BvA=\(fmt(average(bVaNoTrumpControlValues))) AvB=\(fmt(average(aVbNoTrumpControlValues))) Badv=\(fmt(average(noTrumpControlDeltaValues)))")
         print("summary.mean premiumAssistLoss BvA=\(fmt(average(bVaPremiumAssistValues))) AvB=\(fmt(average(aVbPremiumAssistValues))) Badv=\(fmt(average(premiumAssistDeltaValues)))")
         print("summary.mean premiumPenaltyTargetLoss BvA=\(fmt(average(bVaPremiumPenaltyValues))) AvB=\(fmt(average(aVbPremiumPenaltyValues))) Badv=\(fmt(average(premiumPenaltyDeltaValues)))")
-        print("summary.mean premiumCaptureRate BvA=\(fmt(average(bVaPremiumCaptureRateValues))) AvB=\(fmt(average(aVbPremiumCaptureRateValues))) Badv=\(fmt(average(premiumCaptureRateDeltaValues)))")
-        print("summary.mean blindSuccessRate BvA=\(fmt(average(bVaBlindSuccessRateValues))) AvB=\(fmt(average(aVbBlindSuccessRateValues))) Badv=\(fmt(average(blindSuccessRateDeltaValues)))")
-        print("summary.mean jokerWishWinRate BvA=\(fmt(average(bVaJokerWishWinRateValues))) AvB=\(fmt(average(aVbJokerWishWinRateValues))) Badv=\(fmt(average(jokerWishWinRateDeltaValues)))")
-        print("summary.mean earlyJokerSpendRate BvA=\(fmt(average(bVaEarlyJokerSpendRateValues))) AvB=\(fmt(average(aVbEarlyJokerSpendRateValues))) Badv=\(fmt(average(earlyJokerSpendRateDeltaValues)))")
-        print("summary.mean penaltyTargetRate BvA=\(fmt(average(bVaPenaltyTargetRateValues))) AvB=\(fmt(average(aVbPenaltyTargetRateValues))) Badv=\(fmt(average(penaltyTargetRateDeltaValues)))")
-        print("summary.mean bidAccuracyRate BvA=\(fmt(average(bVaBidAccuracyRateValues))) AvB=\(fmt(average(aVbBidAccuracyRateValues))) Badv=\(fmt(average(bidAccuracyRateDeltaValues)))")
-        print("summary.mean overbidRate BvA=\(fmt(average(bVaOverbidRateValues))) AvB=\(fmt(average(aVbOverbidRateValues))) Badv=\(fmt(average(overbidRateDeltaValues)))")
-        print("summary.mean blindBidRateBlock4 BvA=\(fmt(average(bVaBlindBidRateBlock4Values))) AvB=\(fmt(average(aVbBlindBidRateBlock4Values))) Badv=\(fmt(average(blindBidRateBlock4DeltaValues)))")
-        print("summary.mean averageBlindBidSize BvA=\(fmt(average(bVaAverageBlindBidSizeValues))) AvB=\(fmt(average(aVbAverageBlindBidSizeValues))) Badv=\(fmt(average(averageBlindBidSizeDeltaValues)))")
-        print("summary.mean blindBidWhenBehindRate BvA=\(fmt(average(bVaBlindBidWhenBehindRateValues))) AvB=\(fmt(average(aVbBlindBidWhenBehindRateValues))) Badv=\(fmt(average(blindBidWhenBehindRateDeltaValues)))")
-        print("summary.mean blindBidWhenLeadingRate BvA=\(fmt(average(bVaBlindBidWhenLeadingRateValues))) AvB=\(fmt(average(aVbBlindBidWhenLeadingRateValues))) Badv=\(fmt(average(blindBidWhenLeadingRateDeltaValues)))")
-        print("summary.mean earlyLeadWishJokerRate BvA=\(fmt(average(bVaEarlyLeadWishJokerRateValues))) AvB=\(fmt(average(aVbEarlyLeadWishJokerRateValues))) Badv=\(fmt(average(earlyLeadWishJokerRateDeltaValues)))")
-        print("summary.mean leftNeighborPremiumAssistRate BvA=\(fmt(average(bVaLeftNeighborPremiumAssistRateValues))) AvB=\(fmt(average(aVbLeftNeighborPremiumAssistRateValues))) Badv=\(fmt(average(leftNeighborPremiumAssistRateDeltaValues)))")
+        let eventNames = Set(runs.flatMap { $0.bVsA.events.keys }).sorted()
+        for name in eventNames {
+            func pooledRate(_ side: KeyPath<ABValidationSeedRun, BotTuning.SelfPlayHeadToHeadValidationResult>) -> Double? {
+                var total = BotSelfPlayEvolutionEngine.EventCount()
+                for run in runs {
+                    if let count = run[keyPath: side].events[name] {
+                        total.add(count.numerator, of: count.denominator)
+                    }
+                }
+                return total.rate
+            }
+            let candidate = pooledRate(\.bVsA)
+            let baseline = pooledRate(\.aVsB)
+            let delta = candidate.flatMap { b in baseline.map { b - $0 } }
+            print("summary.pooled \(name) BvA=\(candidate.map(fmt) ?? "N/A") AvB=\(baseline.map(fmt) ?? "N/A") Badv=\(delta.map(fmt) ?? "N/A")")
+        }
         print("")
     }
 
@@ -1363,7 +1429,7 @@ struct BotTrainingRunner {
             runtimeGeneSource: "selectedSeed",
             tuning: selectedRun.result.bestTuning
         )
-        guard seedRuns.count > 1 else {
+        guard seedRuns.count > 1 || invocation.abValidate else {
             return OutputCandidateSelection(
                 strategy: "singleSeed",
                 chosen: selectedSeedOption,
@@ -1384,7 +1450,7 @@ struct BotTrainingRunner {
                 method: invocation.ensembleMethod
             )
         )
-        guard shouldPrimaryValidateRuntimeOutputCandidates(invocation: invocation) else {
+        guard invocation.abValidate && invocation.runMode == .evolution else {
             return OutputCandidateSelection(
                 strategy: "ensembleAggregate",
                 chosen: aggregateOption,
@@ -1397,11 +1463,15 @@ struct BotTrainingRunner {
             )
         }
 
-        let candidateOptions = runtimePolicyOutputCandidateOptions(
+        var candidateOptions = runtimePolicyOutputCandidateOptions(
             selectedSeedOption: selectedSeedOption,
             aggregateOption: aggregateOption,
             seedRuns: seedRuns
         )
+        let preset = OutputCandidateOption(label: "base_preset", runtimeGeneSource: "basePreset", tuning: baseTuning)
+        candidateOptions.insert(preset, at: 0)
+        var seen = Set<BotTuning>()
+        candidateOptions = candidateOptions.filter { seen.insert($0.tuning).inserted }
         let rawScores = candidateOptions.map { option in
             makeOutputCandidateSelectionScore(
                 option: option,
@@ -1410,17 +1480,13 @@ struct BotTrainingRunner {
                 config: abValidationConfig
             )
         }
-        guard !rawScores.isEmpty else {
-            return OutputCandidateSelection(
-                strategy: "ensembleAggregate",
-                chosen: aggregateOption,
-                preferred: aggregateOption,
-                baseline: selectedSeedOption,
-                scores: [],
-                rankedScores: [],
-                selectionMargin: 0.0,
-                fallbackReason: "noScores"
-            )
+        if !shouldPrimaryValidateRuntimeOutputCandidates(invocation: invocation) ||
+            !rawScores.contains(where: { $0.option.label == selectedSeedOption.label }) {
+            let decision = resolveOutputCandidateSelectionDecision(scores: rawScores, selectedSeedLabel: preset.label,
+                minimumPrimaryEffectMargin: invocation.outputCandidateMinimumPrimaryEffectMargin)
+            return OutputCandidateSelection(strategy: "selectionPanel", chosen: decision.chosen.option,
+                preferred: decision.preferred.option, baseline: preset, scores: rawScores, rankedScores: decision.rankedScores,
+                selectionMargin: decision.selectionMargin, fallbackReason: decision.fallbackReason)
         }
         let refinedScores = refinedRuntimePolicyOutputCandidateScores(
             invocation: invocation,
@@ -1441,7 +1507,7 @@ struct BotTrainingRunner {
         )
         let decision = resolveOutputCandidateSelectionDecision(
             scores: scores,
-            selectedSeedLabel: selectedSeedOption.label,
+            selectedSeedLabel: preset.label,
             minimumPrimaryEffectMargin: invocation.outputCandidateMinimumPrimaryEffectMargin
         )
         return OutputCandidateSelection(
@@ -1481,7 +1547,7 @@ struct BotTrainingRunner {
 
         let selectedSeed = selectedSeedSeed(from: selectedSeedOption)
         var options = [selectedSeedOption, aggregateOption]
-        for run in sortedSeedRuns.filter({ $0.seed != selectedSeed }).prefix(3) {
+        for run in sortedSeedRuns.filter({ $0.seed != selectedSeed }) {
             options.append(
                 OutputCandidateOption(
                     label: "seed_\(run.seed)",
@@ -1644,12 +1710,14 @@ struct BotTrainingRunner {
         baseTuning: BotTuning,
         config: BotTuning.SelfPlayEvolutionConfig
     ) -> OutputCandidateSelectionScore {
+        let started = ProcessInfo.processInfo.systemUptime
         let runs = makeABValidationRuns(
             seeds: primarySeeds,
             baseTuning: baseTuning,
             tunedTuning: option.tuning,
             config: config
         )
+        print("selectionCandidate=\(option.label) seconds=\(fmt(ProcessInfo.processInfo.systemUptime - started)) simulatedGames=\(runs.count * 2 * config.gamesPerCandidate * (config.rotateCandidateAcrossSeats ? config.playerCount : 1))")
         return OutputCandidateSelectionScore(
             option: option,
             primaryFinalFitnessEffectSize: average(
@@ -1730,17 +1798,18 @@ struct BotTrainingRunner {
         seeds: [UInt64],
         baseTuning: BotTuning,
         tunedTuning: BotTuning,
-        config: BotTuning.SelfPlayEvolutionConfig
+        config: BotTuning.SelfPlayEvolutionConfig,
+        measureDecisionCoverage: Bool = false
     ) -> [ABValidationSeedRun] {
         var runs: [ABValidationSeedRun] = []
         runs.reserveCapacity(seeds.count)
 
         for seed in seeds {
-            let bVsA = BotTuning.evaluateHeadToHead(
+            let bVsA = BotSelfPlayEvolutionEngine.evaluateHeadToHead(
                 candidateTuning: tunedTuning,
                 opponentTuning: baseTuning,
                 config: config,
-                seed: seed
+                seed: seed, measureDecisionCoverage: measureDecisionCoverage
             )
             let aVsB = BotTuning.evaluateHeadToHead(
                 candidateTuning: baseTuning,
@@ -2363,7 +2432,7 @@ struct BotTrainingRunner {
         _ rawValue: String,
         flag: String
     ) throws -> [UInt64] {
-        let values = rawValue.split(separator: ",")
+        let values = rawValue.split(separator: ",", omittingEmptySubsequences: false)
         guard !values.isEmpty else {
             throw RunnerError.message("Invalid seed list for \(flag): \(rawValue)")
         }

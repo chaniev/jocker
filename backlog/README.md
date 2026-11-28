@@ -114,4 +114,4 @@ JCR, технические — TASK; номера искать рекурсив
 |---|---|---|
 | [TASK-001](done/2026-11-19/TASK-001-instruction-consistency.md) | done | Согласованность инструкций, проверок и каталога; три согласованных этапа |
 | [TASK-002](done/2026-11-19/TASK-002-instruction-structure.md) | done | Оптимизация инструкций, структурного контракта и его проверки |
-| [TASK-003](tasks-ready/TASK-003-self-play-selection.md) | tasks-ready | Сопоставимый отбор кандидатов и проверка обучаемых параметров бота. [Анализ и план](implementation-plans/TASK-003-self-play-selection.plan.md) |
+| [TASK-003](implementation/TASK-003-self-play-selection.md) | implementation | Сопоставимый отбор кандидатов и проверка обучаемых параметров бота. [Анализ и план](implementation-plans/TASK-003-self-play-selection.plan.md) |

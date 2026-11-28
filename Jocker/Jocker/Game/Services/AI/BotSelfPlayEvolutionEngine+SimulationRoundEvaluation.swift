@@ -171,6 +171,8 @@ extension BotSelfPlayEvolutionEngine {
         let preLockedBids: [Int]?
         let blindSelections: [Bool]?
         let noTrumpControlEmphasisMultiplier: Double
+        var match: SimulationMatch? = nil
+        var coverage: DecisionCoverage? = nil
     }
 
     struct RoundSimulationOutputs {
@@ -179,15 +181,33 @@ extension BotSelfPlayEvolutionEngine {
         let roundResults: [RoundResult]
     }
 
+    static func turnRequest(player: Int, hand: [Card], trick: BotTurnCardHeuristicsService.TrickSnapshot,
+                            trump: Suit?, cardsInRound: Int, round: BotMatchContext.RoundSnapshot,
+                            match: SimulationMatch?, completedTricks: [[PlayedTrickCard]]) -> BotTurnStrategyService.BotTurnDecisionContext {
+        let context = match?.context(for: player)
+        return .init(handCards: hand, trick: trick, trump: trump, bid: round.bids[player],
+                     tricksTaken: round.tricksTaken[player], cardsInRound: cardsInRound, playerCount: round.bids.count,
+                     isBlind: round.isBlindBid[player], matchContext: context, roundState: context?.round ?? round,
+                     actingPlayerIndex: player, completedTricksInRound: completedTricks)
+    }
+
     static func playRound(
         hands: [[Card]],
         bids: [Int],
         dealer: Int,
         cardsInRound: Int,
         trump: Suit?,
-        turnServices: [BotTurnStrategyService]
+        turnServices: [BotTurnStrategyService],
+        blindSelections: [Bool]? = nil,
+        match: SimulationMatch? = nil,
+        coverage: DecisionCoverage? = nil
     ) -> RoundPlayOutcome {
         let playerCount = hands.count
+        let blindFlags = blindSelections ?? Array(repeating: false, count: playerCount)
+        for player in biddingOrder(dealer: dealer, playerCount: playerCount) {
+            _ = match?.state.placeBid(bids[player], forPlayer: player, isBlind: blindFlags[player],
+                                      lockBeforeDeal: blindFlags[player])
+        }
         var tricksTaken = Array(repeating: 0, count: playerCount)
         var nonFinalLeadWishCounts = Array(repeating: 0, count: playerCount)
         var totalWishLeadDeclarationCounts = Array(repeating: 0, count: playerCount)
@@ -208,24 +228,17 @@ extension BotSelfPlayEvolutionEngine {
 
                     guard !playerHand.isEmpty else { continue }
 
-                    let strategyMove = turnServices[player].makeTurnDecision(
-                        context: .init(
-                            handCards: playerHand,
-                            trick: trick,
-                            trump: trump,
-                            bid: bids[player],
-                            tricksTaken: tricksTaken[player],
-                            cardsInRound: cardsInRound,
-                            playerCount: playerCount,
-                            roundState: .init(
-                                bids: bids,
-                                tricksTaken: tricksTaken,
-                                isBlindBid: Array(repeating: false, count: playerCount)
-                            ),
-                            actingPlayerIndex: player,
-                            completedTricksInRound: completedTricksInRound
-                        )
-                    )
+                    let round = BotMatchContext.RoundSnapshot(bids: bids, tricksTaken: tricksTaken, isBlindBid: blindFlags)
+                    let request = turnRequest(player: player, hand: playerHand, trick: trick, trump: trump,
+                                              cardsInRound: cardsInRound, round: round, match: match,
+                                              completedTricks: completedTricksInRound)
+                    let strategyMove = turnServices[player].makeTurnDecision(context: request)
+                    if let coverage, coverage.candidateSeat == player {
+                        for variant in coverage.variants where ["turn", "ranking", "rollout", "endgame", "opponent", "joker", "phase"].contains(variant.name) {
+                            let shadow = variant.hasDelta ? variant.turn.makeTurnDecision(context: request) : strategyMove
+                            coverage.recordTurn(group: variant.name, actual: strategyMove, shadow: shadow, request: request)
+                        }
+                    }
 
                     let move: (card: Card, decision: JokerPlayDecision)
                     if let strategyMove {
@@ -300,6 +313,7 @@ extension BotSelfPlayEvolutionEngine {
                     trump: trump
                 ) ?? trickLeader
 
+                match?.state.completeTrick(winner: winner)
                 tricksTaken[winner] += 1
                 completedTricksInRound.append(trick.playedCards)
                 if
@@ -336,7 +350,8 @@ extension BotSelfPlayEvolutionEngine {
             trump: input.trump,
             biddingServices: services.biddingServices,
             preLockedBids: input.preLockedBids,
-            blindSelections: input.blindSelections
+            blindSelections: input.blindSelections,
+            match: input.match, coverage: input.coverage
         )
         let playOutcome = playRound(
             hands: input.hands,
@@ -344,7 +359,9 @@ extension BotSelfPlayEvolutionEngine {
             dealer: input.dealer,
             cardsInRound: input.cardsInRound,
             trump: input.trump,
-            turnServices: services.turnServices
+            turnServices: services.turnServices,
+            blindSelections: input.blindSelections,
+            match: input.match, coverage: input.coverage
         )
         let roundResults = metrics.evaluateRound(
             hands: input.hands,

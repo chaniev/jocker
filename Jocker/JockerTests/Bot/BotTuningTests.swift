@@ -386,6 +386,9 @@ final class BotTuningTests: XCTestCase {
             seed: seed
         )
 
+        XCTAssertEqual(resultOne.bestTuning, resultTwo.bestTuning)
+        XCTAssertEqual(resultOne.generationBestFitness, resultTwo.generationBestFitness)
+        XCTAssertEqual(resultOne.simulatedGames, resultTwo.simulatedGames)
         XCTAssertEqual(resultOne.baselineFitness, resultTwo.baselineFitness, accuracy: 0.000_001)
         XCTAssertEqual(resultOne.bestFitness, resultTwo.bestFitness, accuracy: 0.000_001)
         XCTAssertEqual(resultOne.generationBestFitness.count, resultTwo.generationBestFitness.count)
@@ -450,6 +453,9 @@ final class BotTuningTests: XCTestCase {
             seed: seed
         )
 
+        XCTAssertEqual(resultOne.bestTuning, resultFour.bestTuning)
+        XCTAssertEqual(resultOne.generationBestFitness, resultFour.generationBestFitness)
+        XCTAssertEqual(resultOne.simulatedGames, resultFour.simulatedGames)
         XCTAssertEqual(resultOne.baselineFitness, resultFour.baselineFitness, accuracy: 0.000_001)
         XCTAssertEqual(resultOne.bestFitness, resultFour.bestFitness, accuracy: 0.000_001)
         XCTAssertEqual(resultOne.generationBestFitness.count, resultFour.generationBestFitness.count)

@@ -22,67 +22,111 @@ private typealias ToolCard = JockerSelfPlayTools.Card
 
 final class BotSelfPlayEvolutionEngineTests: XCTestCase {
 
-    func testDeriveEvaluationSeed_sameInputs_producesSameSeed() {
-        let baseSeed: UInt64 = 0x5EED
-        let s1 = BotSelfPlayEvolutionEngine.deriveEvaluationSeed(
-            baseSeed: baseSeed,
-            generationIndex: 2,
-            candidateIndex: 1,
-            gameIndex: 0,
-            seatRotationIndex: 3
-        )
-        let s2 = BotSelfPlayEvolutionEngine.deriveEvaluationSeed(
-            baseSeed: baseSeed,
-            generationIndex: 2,
-            candidateIndex: 1,
-            gameIndex: 0,
-            seatRotationIndex: 3
-        )
-        XCTAssertEqual(s1, s2, "Same inputs must yield same derived seed")
+    func testDealScheduleChangesAcrossGamesAndGenerations() {
+        let seed = BotSelfPlayEvolutionEngine.deriveEvaluationSeed(baseSeed: 123, generationIndex: 0, gameIndex: 0)
+        XCTAssertNotEqual(seed, BotSelfPlayEvolutionEngine.deriveEvaluationSeed(baseSeed: 123, generationIndex: 1, gameIndex: 0))
+        XCTAssertNotEqual(seed, BotSelfPlayEvolutionEngine.deriveEvaluationSeed(baseSeed: 123, generationIndex: 0, gameIndex: 1))
     }
 
-    func testDeriveEvaluationSeed_differentInputs_produceDifferentSeeds() {
-        let baseSeed: UInt64 = 0x5EED
-        let s0 = BotSelfPlayEvolutionEngine.deriveEvaluationSeed(
-            baseSeed: baseSeed,
-            generationIndex: 0,
-            candidateIndex: 0,
-            gameIndex: 0,
-            seatRotationIndex: 0
-        )
-        let s1 = BotSelfPlayEvolutionEngine.deriveEvaluationSeed(
-            baseSeed: baseSeed,
-            generationIndex: 1,
-            candidateIndex: 0,
-            gameIndex: 0,
-            seatRotationIndex: 0
-        )
-        let s2 = BotSelfPlayEvolutionEngine.deriveEvaluationSeed(
-            baseSeed: baseSeed,
-            generationIndex: 0,
-            candidateIndex: 1,
-            gameIndex: 0,
-            seatRotationIndex: 0
-        )
-        let s3 = BotSelfPlayEvolutionEngine.deriveEvaluationSeed(
-            baseSeed: baseSeed,
-            generationIndex: 0,
-            candidateIndex: 0,
-            gameIndex: 1,
-            seatRotationIndex: 0
-        )
-        let s4 = BotSelfPlayEvolutionEngine.deriveEvaluationSeed(
-            baseSeed: baseSeed,
-            generationIndex: 0,
-            candidateIndex: 0,
-            gameIndex: 0,
-            seatRotationIndex: 1
-        )
-        XCTAssertNotEqual(s0, s1)
-        XCTAssertNotEqual(s0, s2)
-        XCTAssertNotEqual(s0, s3)
-        XCTAssertNotEqual(s0, s4)
-        XCTAssertNotEqual(s1, s2)
+    func testFrozenCandidateReplaysBothDirectionsAndRejectsReusedSeeds() throws {
+        let config = ToolBotTuning.SelfPlayEvolutionConfig(gamesPerCandidate: 1, roundsPerGame: 2,
+            playerCount: 3, cardsPerRoundRange: 1...3, useFullMatchRules: false)
+        let snapshot = ToolBotTrainingRunner.CandidateSnapshot(scheduleVersion: BotSelfPlayEvolutionEngine.dealScheduleVersion,
+            commit: "fixture", command: ["test"], training: config, validation: config,
+            evolutionSeeds: [11], selectionSeeds: [12], finalSeeds: [13],
+            candidate: ToolBotTuning(difficulty: .normal), opponent: ToolBotTuning(difficulty: .hard))
+        let loaded = try JSONDecoder().decode(ToolBotTrainingRunner.CandidateSnapshot.self, from: JSONEncoder().encode(snapshot))
+        XCTAssertEqual(loaded.candidate, snapshot.candidate)
+        XCTAssertThrowsError(try loaded.validate(finalSeeds: [11]))
+        XCTAssertThrowsError(try loaded.validate(finalSeeds: [12]))
+        XCTAssertThrowsError(try loaded.validate(finalSeeds: [13, 13]))
+        try loaded.validate(finalSeeds: loaded.finalSeeds)
+        func results(_ input: ToolBotTrainingRunner.CandidateSnapshot) -> [ToolBotTuning.SelfPlayHeadToHeadValidationResult] {
+            [(input.candidate, input.opponent), (input.opponent, input.candidate)].map {
+                ToolBotTuning.evaluateHeadToHead(candidateTuning: $0.0, opponentTuning: $0.1,
+                                                config: input.validation, seed: input.finalSeeds[0])
+            }
+        }
+        XCTAssertEqual(results(snapshot), results(loaded))
+    }
+
+    func testEqualPlayersHaveZeroPairedAdvantageAndMissingBlindExposure() {
+        let tuning = ToolBotTuning(difficulty: .hard)
+        for seats in [3, 4] {
+            let config = ToolBotTuning.SelfPlayEvolutionConfig(gamesPerCandidate: 1, roundsPerGame: 2,
+                playerCount: seats, cardsPerRoundRange: 1...2, useFullMatchRules: false)
+            let measured = BotSelfPlayEvolutionEngine.evaluateHeadToHead(candidateTuning: tuning, opponentTuning: tuning,
+                config: config, seed: 14, measureDecisionCoverage: true)
+            let reverse = ToolBotTuning.evaluateHeadToHead(candidateTuning: tuning, opponentTuning: tuning, config: config, seed: 14)
+            XCTAssertEqual(measured.finalFitness - reverse.finalFitness, 0)
+            XCTAssertEqual(measured.contributions.values.reduce(0, +), measured.finalFitness, accuracy: 1e-12)
+            XCTAssertEqual(measured.events["bidAccuracyRate"]?.denominator, seats * 2)
+            XCTAssertEqual(measured.events["blindSuccessRate"]?.denominator, 0)
+            XCTAssertNil(measured.events["blindSuccessRate"]?.rate)
+            XCTAssertEqual(measured.decisionChanges["openBid.bid"]?.denominator, seats * 2)
+            XCTAssertTrue(measured.decisionChanges.values.allSatisfy { $0.numerator == 0 })
+        }
+    }
+
+    func testMatchDecisionsUseRuntimePhasePremiumHistoryAndBlindFlags() throws {
+        for seats in [3, 4] {
+            let match = BotSelfPlayEvolutionEngine.SimulationMatch(playerCount: seats, initialDealer: seats - 1)
+            let services = BotSelfPlayEvolutionEngine.makeSeatServices(for: makeTunings(count: seats))
+            XCTAssertEqual(match.context(for: 0)?.blockProgressFraction, 0)
+            while match.state.currentBlock != .fourth || match.state.currentRoundInBlock < match.state.totalRoundsInBlock - 1 {
+                let block = match.state.currentBlock
+                let results = (0..<seats).map { index in
+                    JockerSelfPlayTools.RoundResult(cardsInRound: match.state.currentCardsPerPlayer, bid: 1,
+                        tricksTaken: index == 0 ? 1 : 0, isBlind: false)
+                }
+                match.scores.recordRoundResults(results)
+                match.state.startNewRound()
+                if block != match.state.currentBlock { match.scores.finalizeBlock(blockNumber: block.rawValue) }
+            }
+            let dealer = match.state.currentDealer
+            let player = (dealer + 1) % seats
+            let context = try XCTUnwrap(match.context(for: player))
+            XCTAssertEqual(context.blockProgressFraction, 1)
+            XCTAssertEqual(context.premium?.isPremiumCandidateSoFar, player == 0)
+            XCTAssertEqual(context.opponents?.snapshots.count, seats - 1)
+            XCTAssertEqual(context.premium?.remainingRoundsInBlock, 1)
+            let cards = match.state.currentCardsPerPlayer
+            let preDeal = BotSelfPlayEvolutionEngine.resolvePreDealBlindContext(dealer: dealer, cardsInRound: cards,
+                playerCount: seats, biddingServices: services.biddingServices, totalScoresIncludingCurrentBlock: context.totalScores,
+                match: match)
+            let expectedBlind = services.biddingServices[player].makePreDealBlindBid(playerIndex: player, dealerIndex: dealer,
+                cardsInRound: cards, allowedBlindBids: Array(0...cards), canChooseBlind: true, totalScores: context.totalScores,
+                matchContext: context)
+            XCTAssertEqual(preDeal.blindSelections[player] ? preDeal.lockedBids[player] : nil, expectedBlind)
+
+            let hand: [ToolCard] = [.joker, .regular(suit: .clubs, rank: .seven)]
+            let open = BotSelfPlayEvolutionEngine.makeBids(hands: Array(repeating: hand, count: seats), dealer: dealer,
+                cardsInRound: cards, trump: .hearts, biddingServices: services.biddingServices, match: match)
+            XCTAssertEqual(open.bids[player], services.biddingServices[player].makeBid(hand: hand, cardsInRound: cards,
+                trump: .hearts, forbiddenBid: nil, matchContext: context))
+            let flags = (0..<seats).map { $0 == player }
+            for index in BotSelfPlayEvolutionEngine.biddingOrder(dealer: dealer, playerCount: seats) {
+                _ = match.state.placeBid(open.bids[index], forPlayer: index, isBlind: flags[index])
+            }
+            for index in 0..<seats {
+                let runtime = try XCTUnwrap(JockerSelfPlayTools.BotMatchContextBuilder.build(gameState: match.state,
+                    scoreManager: match.scores, playerIndex: index, playerCount: seats))
+                let round = try XCTUnwrap(runtime.round)
+                let request = BotSelfPlayEvolutionEngine.turnRequest(player: index, hand: hand, trick: .init(playedCards: []),
+                    trump: .hearts, cardsInRound: cards, round: round, match: match, completedTricks: [])
+                XCTAssertEqual(request.matchContext, runtime)
+                XCTAssertEqual(request.roundState?.isBlindBid, flags)
+                XCTAssertEqual(request.isBlind, flags[index])
+                let expected = services.turnServices[index].makeTurnDecision(context: .init(handCards: hand,
+                    trick: .init(playedCards: []), trump: .hearts, bid: open.bids[index], tricksTaken: 0,
+                    cardsInRound: cards, playerCount: seats, isBlind: flags[index], matchContext: runtime, roundState: round,
+                    actingPlayerIndex: index, completedTricksInRound: []))
+                let actual = services.turnServices[index].makeTurnDecision(context: request)
+                XCTAssertNotNil(actual)
+                XCTAssertEqual(actual?.card, expected?.card)
+                XCTAssertEqual(actual?.jokerDecision, expected?.jokerDecision)
+            }
+        }
     }
 
     func testSimulateGame_fullMatchWithSameSeed_isDeterministic() {
@@ -894,7 +938,7 @@ final class BotSelfPlayEvolutionEngineTests: XCTestCase {
             config: executionConfig,
             baseSeeds: baseSeeds,
             generationIndex: 0,
-            candidateIndex: 0
+            candidateIndex: 3
         )
 
         XCTAssertEqual(r1.fitnessBreakdown.finalFitness, r2.fitnessBreakdown.finalFitness, accuracy: 1e-9)

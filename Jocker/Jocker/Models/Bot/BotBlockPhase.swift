@@ -30,7 +30,7 @@ enum BotBlockPhase: String, Equatable, CaseIterable {
 
 /// Фазовые множители по трём фазам блока (early / mid / late).
 /// Нейтральный baseline — все 1.0.
-struct PhaseMultipliers: Equatable {
+struct PhaseMultipliers: Codable, Hashable {
     var early: Double
     var mid: Double
     var late: Double

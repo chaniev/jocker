@@ -55,6 +55,7 @@ done
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/.." && pwd)"
+export JOCKER_SOURCE_COMMIT="$(git -C "$repo_root" rev-parse HEAD)"
 runner_bin="$(python3 "$script_dir/training_runner_cache.py" --root "$repo_root")"
 
 if [[ "$compile_only" == true ]]; then

@@ -98,7 +98,7 @@ run_one() {
   local wall_path="$run_dir/parallel-$parallel.wall_sec"
   local start end
   start=$(now_sec)
-  bash "$train_script" "${STAGE5_CANONICAL_ARGS[@]}" --max-parallel-evaluations "$parallel" --output "$log_path"
+  bash "$train_script" "${STAGE5_CANONICAL_ARGS[@]}" --max-parallel-evaluations "$parallel" --candidate-output "$run_dir/candidate-$parallel.json" --output "$log_path"
   end=$(now_sec)
   awk "BEGIN { printf \"%.6f\n\", $end - $start }" > "$wall_path"
   echo "parallel=$parallel wall_sec=$(cat "$wall_path")"
@@ -117,15 +117,12 @@ extract_metrics_block() {
   } | LC_ALL=C sort
 }
 
-extract_runtime_gene_block() {
-  local log="$1"
-  {
-    grep -E '^runtimeGene\.' "$log" || true
-  } | LC_ALL=C sort
+extract_candidate() {
+  python3 -c 'import json, sys; print(json.dumps(json.load(open(sys.argv[1]))["candidate"], sort_keys=True))' "$1"
 }
 
 seq_metrics="$(extract_metrics_block "$run_dir/parallel-1.log")"
-seq_runtime_gene="$(extract_runtime_gene_block "$run_dir/parallel-1.log")"
+seq_runtime_gene="$(extract_candidate "$run_dir/candidate-1.json")"
 wall_1=$(cat "$run_dir/parallel-1.wall_sec")
 wall_2=$(cat "$run_dir/parallel-2.wall_sec")
 wall_4=$(cat "$run_dir/parallel-4.wall_sec")
@@ -137,8 +134,8 @@ parity_best_candidate_1_4="fail"
 
 metrics_2="$(extract_metrics_block "$run_dir/parallel-2.log")"
 metrics_4="$(extract_metrics_block "$run_dir/parallel-4.log")"
-gene_2="$(extract_runtime_gene_block "$run_dir/parallel-2.log")"
-gene_4="$(extract_runtime_gene_block "$run_dir/parallel-4.log")"
+gene_2="$(extract_candidate "$run_dir/candidate-2.json")"
+gene_4="$(extract_candidate "$run_dir/candidate-4.json")"
 
 [[ "$seq_metrics" == "$metrics_2" ]] && parity_metrics_1_2="ok"
 [[ "$seq_metrics" == "$metrics_4" ]] && parity_metrics_1_4="ok"

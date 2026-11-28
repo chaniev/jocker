@@ -18,7 +18,9 @@ extension BotSelfPlayEvolutionEngine {
         cardsInRound: Int,
         playerCount: Int,
         biddingServices: [BotBiddingService],
-        totalScoresIncludingCurrentBlock: [Int]
+        totalScoresIncludingCurrentBlock: [Int],
+        match: SimulationMatch? = nil,
+        coverage: DecisionCoverage? = nil
     ) -> PreDealBlindContext {
         var lockedBids = Array(repeating: 0, count: playerCount)
         var blindSelections = Array(repeating: false, count: playerCount)
@@ -57,14 +59,22 @@ extension BotSelfPlayEvolutionEngine {
                 eligibleWhenBehind[playerIndex] = true
             }
 
-            let blindBid = biddingServices[playerIndex].makePreDealBlindBid(
-                playerIndex: playerIndex,
-                dealerIndex: dealer,
-                cardsInRound: cardsInRound,
-                allowedBlindBids: allowedBlindBids,
-                canChooseBlind: true,
-                totalScores: totalScoresIncludingCurrentBlock
-            )
+            let context = match?.context(for: playerIndex)
+            func decision(using service: BotBiddingService) -> Int? {
+                service.makePreDealBlindBid(
+                    playerIndex: playerIndex,
+                    dealerIndex: dealer,
+                    cardsInRound: cardsInRound,
+                    allowedBlindBids: allowedBlindBids,
+                    canChooseBlind: true,
+                    totalScores: totalScoresIncludingCurrentBlock,
+                    matchContext: context
+                )
+            }
+            let blindBid = decision(using: biddingServices[playerIndex])
+            coverage?.compare(player: playerIndex, action: "blind", groups: ["blindBid", "openBid", "phaseBlind", "phase"]) {
+                decision(using: $0.bid) != blindBid
+            }
 
             guard let blindBid else { continue }
             let resolvedBlindBid = allowedBlindBids.contains(blindBid)
@@ -96,7 +106,9 @@ extension BotSelfPlayEvolutionEngine {
         trump: Suit?,
         biddingServices: [BotBiddingService],
         preLockedBids: [Int]? = nil,
-        blindSelections: [Bool]? = nil
+        blindSelections: [Bool]? = nil,
+        match: SimulationMatch? = nil,
+        coverage: DecisionCoverage? = nil
     ) -> BiddingRoundOutcome {
         let playerCount = hands.count
         let firstBidder = normalizedPlayerIndex(dealer + 1, playerCount: playerCount)
@@ -142,12 +154,20 @@ extension BotSelfPlayEvolutionEngine {
                 playerCount: playerCount
             )
 
-            let candidateBid = biddingServices[player].makeBid(
-                hand: hands[player],
-                cardsInRound: cardsInRound,
-                trump: trump,
-                forbiddenBid: forbiddenBid
-            )
+            let context = match?.context(for: player)
+            func decision(using service: BotBiddingService) -> Int {
+                service.makeBid(
+                    hand: hands[player],
+                    cardsInRound: cardsInRound,
+                    trump: trump,
+                    forbiddenBid: forbiddenBid,
+                    matchContext: context
+                )
+            }
+            let candidateBid = decision(using: biddingServices[player])
+            coverage?.compare(player: player, action: "bid", groups: ["openBid"]) {
+                decision(using: $0.bid) != candidateBid
+            }
 
             bids[player] = allowed.contains(candidateBid)
                 ? candidateBid

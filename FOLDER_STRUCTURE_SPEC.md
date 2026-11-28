@@ -20,7 +20,7 @@ claims. Markdown links are also checked. All paths are relative to the repo root
 | `JockerTests` | Unit/integration tests; may link the training library |
 | `JockerUITests` | XCUITest sources |
 | `JockerSelfPlayTools` | Xcode static library: training engine, adapter, runner and selected shared runtime sources; never linked into the app |
-| Standalone CLI | Built by `./scripts/train_bot_tuning.sh`; training/shared sources plus `./Jocker/JockerSelfPlayTools/main.swift`, which belongs to no Xcode Sources phase |
+| Standalone CLI | Built by `./scripts/train_bot_tuning.sh`; the Xcode training target’s source membership plus `./Jocker/JockerSelfPlayTools/main.swift`, which belongs to no Xcode Sources phase |
 
 - `./Jocker/Jocker.xcodeproj/project.pbxproj` records actual membership;
   `./Jocker/Jocker.xcodeproj/xcshareddata/xcschemes/Jocker.xcscheme` is the shared scheme.

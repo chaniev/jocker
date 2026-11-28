@@ -9,14 +9,14 @@ import Foundation
 
 extension BotSelfPlayEvolutionEngine {
     /// Конфигурация эволюции параметров бота через self-play.
-    struct SelfPlayEvolutionConfig {
-        enum RunMode: String {
+    struct SelfPlayEvolutionConfig: Codable {
+        enum RunMode: String, Codable {
             case evolution
             case baselineOnly
         }
 
         /// Количество параллельных оценок кандидатов внутри поколения. `auto` — по числу процессоров (с ограничением).
-               enum MaxParallelEvaluations: Equatable {
+        enum MaxParallelEvaluations: String, Codable {
             case one
             case two
             case four
@@ -135,6 +135,7 @@ extension BotSelfPlayEvolutionEngine {
         /// Разрешить эволюции менять joker declaration utility.
         let tuneJokerDeclarationPolicy: Bool
         /// Разрешить эволюции менять фазовые множители (ranking / rollout / joker / blind).
+        let tuneBlindPhaseOnly: Bool
         let tunePhasePolicy: Bool
 
         init(
@@ -192,7 +193,8 @@ extension BotSelfPlayEvolutionEngine {
             tuneEndgamePolicy: Bool = false,
             tuneOpponentModelingPolicy: Bool = true,
             tuneJokerDeclarationPolicy: Bool = false,
-            tunePhasePolicy: Bool = false
+            tunePhasePolicy: Bool = false,
+            tuneBlindPhaseOnly: Bool = false
         ) {
             let normalizedLowerBound = max(
                 1,
@@ -284,6 +286,7 @@ extension BotSelfPlayEvolutionEngine {
             self.tuneEndgamePolicy = tuneEndgamePolicy
             self.tuneOpponentModelingPolicy = tuneOpponentModelingPolicy
             self.tuneJokerDeclarationPolicy = tuneJokerDeclarationPolicy
+            self.tuneBlindPhaseOnly = tuneBlindPhaseOnly
             self.tunePhasePolicy = tunePhasePolicy
         }
 
@@ -371,13 +374,20 @@ extension BotSelfPlayEvolutionEngine {
         let lastMeaningfulImprovementGeneration: Int
         let isStagnating: Bool
 
+        var simulatedGames: Int = 0
+        var effectiveBiddingValues: [[String: Int]] = []
+        var evaluationSeconds: [TimeInterval] = []
+
         var improvement: Double {
             return bestFitness - baselineFitness
         }
     }
 
     /// Метрики head-to-head валидации (кандидат против фиксированных оппонентов).
-    struct SelfPlayHeadToHeadValidationResult {
+    struct SelfPlayHeadToHeadValidationResult: Equatable {
+        var decisionChanges: [String: EventCount] = [:]
+        var events: [String: EventCount] = [:]
+        var contributions: [String: Double] = [:]
         /// Итоговый fitness для сравнения (finalFitness).
         let fitness: Double
         let legacyFitness: Double

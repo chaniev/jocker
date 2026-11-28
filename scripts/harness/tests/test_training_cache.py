@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from training_runner_cache import ensure_runner, input_state, fingerprint
@@ -24,6 +25,9 @@ class TrainingCacheTests(unittest.TestCase):
             file = self.root / path
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text("// " + path)
+        sources = patch("training_runner_cache.discover_sources", side_effect=lambda root: sorted(root.rglob("*.swift")))
+        sources.start()
+        self.addCleanup(sources.stop)
         compiler = self.root / "compiler.py"
         compiler.write_text('''import pathlib, sys
 args = sys.argv[1:]

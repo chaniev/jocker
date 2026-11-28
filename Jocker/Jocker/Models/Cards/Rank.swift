@@ -8,7 +8,7 @@
 import Foundation
 
 /// Ранг карты
-enum Rank: Int, CaseIterable, Comparable {
+enum Rank: Int, CaseIterable, Comparable, Codable {
     case six = 6
     case seven = 7
     case eight = 8
