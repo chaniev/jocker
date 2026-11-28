@@ -112,3 +112,7 @@ checkpoint. Сценарий ошибки при явно выбранном в�
 Обновлены REQ-SAVE-001, план и критерии приёмки. Карточка снова в `tasks-ready`:
 [JCR-001](../tasks-ready/JCR-001-save-and-resume.md); план — `readiness: yes`,
 открытых вопросов нет. Реализация приложения не запускалась.
+
+## Принятие REQ-UI-004 — 28.11.2026
+
+Владелец продукта согласовал объём [JCR-010](../tasks-ready/JCR-010-score-table-back-button.md#история-решения). Карточка перенесена из `needs-clarification` в `tasks-ready`.

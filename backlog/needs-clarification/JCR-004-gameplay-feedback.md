@@ -40,7 +40,7 @@
 
 ## Зависимости и связи
 
-Согласовать терминологию с [JCR-003](JCR-003-clear-first-start.md); отдельная кнопка возврата из таблицы — [JCR-010](JCR-010-score-table-back-button.md).
+Согласовать терминологию с [JCR-003](JCR-003-clear-first-start.md); отдельная кнопка возврата из таблицы — [JCR-010](../tasks-ready/JCR-010-score-table-back-button.md).
 
 ## Уточнения перед планированием
 

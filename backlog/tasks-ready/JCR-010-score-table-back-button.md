@@ -1,12 +1,13 @@
 # JCR-010 Явная кнопка возврата из таблицы очков
 
-- Статус: needs-clarification
+- Статус: tasks-ready
 - Приоритет: P1
 - Этап: Небольшие улучшения
 - Тип: Навигация
 - Предварительный объём: Небольшой
 - Создано: 2026-11-15
 - Источник предложения: [продуктовый бэклог](../README.md)
+- [План реализации](../implementation-plans/JCR-010-score-table-back-button.plan.md)
 
 ## Requirements
 
@@ -38,7 +39,7 @@
 
 ## Зависимости и связи
 
-Самостоятельная задача; сопутствующее улучшение [JCR-004](JCR-004-gameplay-feedback.md).
+Самостоятельная задача; сопутствующее улучшение [JCR-004](../needs-clarification/JCR-004-gameplay-feedback.md).
 
 ## Уточнения перед планированием
 
@@ -49,10 +50,9 @@
 - [Jocker/Jocker/ViewControllers/Results/ScoreTableViewController.swift](../../Jocker/Jocker/ViewControllers/Results/ScoreTableViewController.swift)
 - [Jocker/Jocker/ViewControllers/Results/DealHistoryViewController.swift](../../Jocker/Jocker/ViewControllers/Results/DealHistoryViewController.swift)
 
+## История решения
+
+- 15.11.2026 — предложение внесено в бэклог.
+- 28.11.2026 — владелец продукта подтвердил в чате «Принимаю REQ-UI-004 в объёме JCR-010». Требование принято, задача готова к планированию.
+
 [К списку задач](../README.md)
-
-
-## Состояние после переноса процесса
-
-15.11.2026 — предложение сохранено; продуктовое одобрение не зафиксировано.
-Переход к планированию требует согласования результата и закрытия блокирующих вопросов.
