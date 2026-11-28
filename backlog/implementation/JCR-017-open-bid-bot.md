@@ -1,6 +1,8 @@
 # JCR-017 Обучаемый бот для открытого заказа
 
-- Статус: tasks-ready
+- Статус: implementation
+- Начато: 28.11.2026
+- Ветка: codex/JCR-017-open-bid-bot
 - Создано: 2026-11-28
 - [План реализации и критерии перехода между этапами](../implementation-plans/JCR-017-open-bid-bot.plan.md)
 

@@ -45,3 +45,7 @@ tree 88d36b00d5e2918c56dfa39b61d1f548798d9973 совпал. Карточка и 
 ## 28.11.2026 — планирование JCR-017
 
 По запросу владельца подготовлен [план нового бота](../implementation-plans/JCR-017-open-bid-bot.plan.md). Владелец определил область первого включения после подтверждения выигрыша. [Карточка JCR-017](../tasks-ready/JCR-017-open-bid-bot.md) в очереди задач, готовых к реализации.
+
+## 28.11.2026 — начало JCR-017
+
+Владелец поручил реализовать [план](../implementation-plans/JCR-017-open-bid-bot.plan.md). [Карточка](../implementation/JCR-017-open-bid-bot.md) перенесена в implementation.
