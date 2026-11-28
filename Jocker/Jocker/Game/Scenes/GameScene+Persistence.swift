@@ -31,6 +31,7 @@ extension GameScene {
         self.firstDealerIndex = snapshot.firstDealer
         self.deck.restore(cards: try snapshot.deck.map { try $0.restore() })
         self.currentTrump = try snapshot.trump.map(GameSessionSnapshot.decodeSuit)
+        self.resetAllInteractionFlowState()
         self.flow = snapshot.flow
         self.sessionState.pendingBids = snapshot.flow.bids
         self.sessionState.pendingBlindSelections = snapshot.flow.blindSelections
@@ -57,7 +58,6 @@ extension GameScene {
                 to: self.trickTargetPosition(for: move.playerIndex), animated: false)
         }
         self.trumpIndicator.setTrumpSuit(self.currentTrump, animated: false)
-        self.resetAllInteractionFlowState()
         self.updateGameInfoLabel()
         self.updateTurnUI(animated: false)
         self.updateDealButtonState()

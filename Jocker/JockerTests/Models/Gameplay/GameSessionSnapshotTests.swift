@@ -55,6 +55,8 @@ final class GameSessionSnapshotTests: XCTestCase {
         let next = restored.flow.order[restored.flow.step]
         let observation = try XCTUnwrap(scene.openBidObservation(for: next))
         XCTAssertEqual(observation.declarations, [.pending, .open(0), .pending, .pending])
+        XCTAssertEqual(scene.pendingBids, restored.flow.bids)
+        XCTAssertEqual(scene.pendingBlindSelections, restored.flow.blindSelections)
         XCTAssertEqual(observation.hand, dealt.hands[next].sorted())
         XCTAssertEqual(observation.allowed, scene.gameState.allowedBids(forPlayer: next, bids: restored.flow.bids))
 
