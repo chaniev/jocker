@@ -3,7 +3,6 @@
 - Статус: needs-clarification
 - Создано: 2026-11-28
 - Источник решения владельца — [запрос от 28 ноября](../inbox/2026-11-28.md).
-- [План экспериментов и внедрения](../implementation-plans/JCR-018-language-model-bot.plan.md)
 
 ## Requirements
 
