@@ -10,14 +10,14 @@ extension BotTrainingRunner {
         let options: [BotBlindBidSearch.Alternative]
     }
 
-    struct BlindMatch: Encodable {
+    struct DeclarationStudyMatch<Position: Encodable>: Encodable {
         let seed, searchSeed: UInt64
         let seat, schedule, samples: Int
         let table: [BotDifficulty]
         let arm, model: String
         let finalScores: [Int]
         let accuracy: Double?
-        let positions: [BlindPosition]
+        let positions: [Position]
     }
 
     static func runBlindStudy(_ args: [String]) throws {
@@ -46,7 +46,7 @@ extension BotTrainingRunner {
         }
         let run = BotSelfPlayEvolutionEngine.simulateFullMatch(tuningsBySeat: tunings, seed: seed,
                                                                blindTrace: args[5] == "trace" ? trace : nil)
-        let result = BlindMatch(seed: seed, searchSeed: inner, seat: seat, schedule: BotSelfPlayEvolutionEngine.dealScheduleVersion,
+        let result = DeclarationStudyMatch(seed: seed, searchSeed: inner, seat: seat, schedule: BotSelfPlayEvolutionEngine.dealScheduleVersion,
             samples: BotBlindBidSearch.samples, table: table, arm: args[0], model: BotOpenBidModel.modelSHA256,
             finalScores: run.outcome.totalScores, accuracy: run.outcome.bidAccuracyRates[seat], positions: positions)
         let encoder = JSONEncoder()

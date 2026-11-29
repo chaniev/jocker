@@ -40,6 +40,9 @@ def register(out, phase, binary, pilot, study):
     if study == "blind":
         base = (0x20 if phase == "pilot" else 0x21) << 56
 
+    if study == "trump":
+        base = (0x22 if phase == "pilot" else 0x23) << 56
+
     def seeds(namespace):
         seen = set()
         while len(seen) < count:
@@ -50,11 +53,11 @@ def register(out, phase, binary, pilot, study):
     design = dict(version=1, study=study, phase=phase, source=subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(), binarySHA256=binary_hash,
         pairs=list(zip(seeds(1), seeds(2))), targetN=needed, cap=600,
-        tables=["hard", "mixed"], seats=list(range(4)), arms=["stock", "search"], samples=6 if study == "blind" else 12,
+        tables=["hard", "mixed"], seats=list(range(4)), arms=["stock", "search"], samples=6 if study in ("blind", "trump") else 12,
         openBidModel="0102270e86bdb3b9c892db42a2a844ed7dce47ffe201b862219953a936744562",
         dealSchedule=2, bootstrapDraws=20000, bootstrapSeed=190019,
         criterion="hard lower 95% > 0 and mean margin delta >= 0 and mixed win delta >= 0",
-        deviceP95BudgetMS=100 if study == "blind" else 40, command=sys.argv)
+        deviceP95BudgetMS=100 if study in ("blind", "trump") else 40, command=sys.argv)
     write(path, design)
     shutil.copy2(binary.parent / "manifest.json", out / "runner-manifest.json")
     shutil.copy2(binary, out / "runner")
@@ -71,7 +74,7 @@ def play(out, design, job):
     target = match_file(out, job)
     study = design.get("study", "endgame")
     command = [out / "runner", f"--{study}-study", arm, *map(str, pair), str(seat), table,
-               "trace" if design["phase"] == "pilot" and arm == "search" else "quiet", target]
+               "trace" if (design["phase"] == "pilot" or study == "trump") and arm == "search" else "quiet", target]
     if not target.exists():
         subprocess.run(command, check=True)
     result = read(target)
@@ -94,15 +97,42 @@ def summarize(out, design):
     for table in design["tables"]:
         rows, forks, changed, legal, searched = [], 0, 0, 0, 0
         strata = {}
+        changed_first_place = 0
         for pair in design["pairs"]:
             row = {}
+            stock_wins = []
             for arm in design["arms"]:
                 games = [read(match_file(out, (pair, seat, table, arm))) for seat in design["seats"]]
                 row[arm+"Win"], row[arm+"Margin"] = map(mean, zip(*(metrics(g["finalScores"], g["seat"]) for g in games)))
                 row[arm+"Accuracy"] = mean(g["accuracy"] for g in games)
+                if design.get("study") == "trump":
+                    wins = [metrics(g["finalScores"], g["seat"])[0] for g in games]
+                    if arm == "stock":
+                        stock_wins = wins
+                        if table == "hard" and any(g["finalScores"] != games[0]["finalScores"] for g in games):
+                            raise ValueError("Stock failed seat parity at the hard table")
+                    else:
+                        changed_first_place += sum(a != b for a, b in zip(stock_wins, wins))
+                        if any(len(g["positions"]) != 2 for g in games):
+                            raise ValueError("Missing one of the two manual trump decisions")
                 for game in games:
                     for p in game["positions"]:
                         forks += 1
+                        if design.get("study") == "trump":
+                            differs = p.get("chosen") != p.get("stock")
+                            changed += differs
+                            if len(p["margins"]) != 5:
+                                raise ValueError("Missing trump alternative")
+                            legal += len(p["margins"])
+                            suits = p["suits"]
+                            group = ("joker" if len(suits) < 3 else
+                                     {1: "threeSame", 2: "pair", 3: "threeDifferent"}[len(set(suits))])
+                            groups = [group] + (["choseNoTrump"] if p.get("chosen") is None else [])
+                            for label in groups:
+                                tally = strata.setdefault(label, {"decisions": 0, "changed": 0})
+                                tally["decisions"] += 1
+                                tally["changed"] += differs
+                            continue
                         if design.get("study") == "blind":
                             differs = p.get("chosen") != p.get("stock")
                             changed += differs
@@ -129,7 +159,9 @@ def summarize(out, design):
         summary[table] = {key: mean(r[key] for r in rows) for key in rows[0]}
         summary[table].update(ci=interval(rows, "deltaWin", design), pairedSD=stdev(r["deltaWin"] for r in rows),
                               tracedForks=forks, changedMoves=changed, legalActions=legal, stockSearched=searched)
-        if design.get("study") == "blind":
+        if design.get("study") == "trump":
+            summary[table]["changedFirstPlaceShare"] = changed_first_place / (len(rows) * len(design["seats"]))
+        if design.get("study") in ("blind", "trump"):
             summary[table]["strata"] = strata
             del summary[table]["stockSearched"]
     summary["passesStrength"] = (summary["hard"]["ci"][0] > 0 and summary["hard"]["deltaMargin"] >= 0
@@ -141,7 +173,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("phase", choices=("pilot", "final"))
     parser.add_argument("out", type=Path)
-    parser.add_argument("--study", choices=("endgame", "blind"), default="endgame")
+    parser.add_argument("--study", choices=("endgame", "blind", "trump"), default="endgame")
     parser.add_argument("--pilot", type=Path)
     parser.add_argument("--workers", type=int, default=min(12, os.cpu_count() or 1))
     args = parser.parse_args()

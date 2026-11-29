@@ -81,7 +81,7 @@ extension BotSelfPlayEvolutionEngine {
         tuningsBySeat: [BotTuning],
         seed: UInt64,
         coverage: DecisionCoverage? = nil, timedBidSeat: Int? = nil, recordBidTime: ((Int, UInt64) -> Void)? = nil,
-        turnTrace: TurnTrace? = nil, blindTrace: BlindTrace? = nil, openBidDecision: OpenBidDecision? = nil
+        trumpTrace: TrumpTrace? = nil, turnTrace: TurnTrace? = nil, blindTrace: BlindTrace? = nil, openBidDecision: OpenBidDecision? = nil
     ) -> SimulatedGameRun {
         let playerCount = tuningsBySeat.count
         var rng = SelfPlayRandomGenerator(seed: seed)
@@ -92,6 +92,7 @@ extension BotSelfPlayEvolutionEngine {
         var metrics = SimulationMetricsAccumulator(playerCount: playerCount)
         var match = SimulationMatch(playerCount: playerCount, initialDealer: Int.random(in: 0..<playerCount, using: &rng))
 
+        match.trumpTrace = trumpTrace
         match.blindTrace = blindTrace
         match.turnTrace = turnTrace
         match.timedBidSeat = timedBidSeat
@@ -157,7 +158,7 @@ extension BotSelfPlayEvolutionEngine {
             playerCount: playerCount,
             dealer: dealer,
             blockNumber: blockNumber,
-            trumpServices: services.trumpServices,
+            trumpServices: services.trumpServices, match: match, blindContext: blindContext,
             coverage: coverage,
             using: &rng
         )
@@ -203,7 +204,7 @@ extension BotSelfPlayEvolutionEngine {
         playerCount: Int,
         dealer: Int,
         blockNumber: Int,
-        trumpServices: [BotTrumpSelectionService],
+        trumpServices: [BotTrumpSelectionService], match: SimulationMatch, blindContext: PreDealBlindContext,
         coverage: DecisionCoverage? = nil,
         using rng: inout SelfPlayRandomGenerator
     ) -> FullMatchRoundDeal {
@@ -237,13 +238,16 @@ extension BotSelfPlayEvolutionEngine {
             startingDeckIndex: 0
         )
         let trumpChooser = normalizedPlayerIndex(dealer + 1, playerCount: playerCount)
-        let trump = trumpServices[trumpChooser].selectTrump(
-            from: initialDeal.hands[trumpChooser],
-            isPlayerChosenTrumpStage: true
-        )
-
+        let hand = initialDeal.hands[trumpChooser]
+        let bids = blindContext.lockedBids
+        let blind = blindContext.blindSelections
+        let trump = trumpServices[trumpChooser].selectTrump(from: hand, player: trumpChooser,
+            state: match.state, scores: match.scores, bids: bids, blind: blind) { stock, chosen, options in
+                match.trumpTrace?(match, hand, bids.indices.map { blind[$0] ? bids[$0] : nil }, stock, chosen, options)
+            }
         coverage?.compare(player: trumpChooser, action: "trump", groups: ["trump"]) { variant in
-            variant.trump.selectTrump(from: initialDeal.hands[trumpChooser], isPlayerChosenTrumpStage: true) != trump
+            variant.trump.selectTrump(from: hand, player: trumpChooser, state: match.state,
+                                      scores: match.scores, bids: bids, blind: blind) != trump
         }
 
         let remainingCards = max(0, cardsPerPlayer - cardsBeforeChoice)

@@ -131,4 +131,22 @@ struct BotEndgameSearch {
             return bids.indices.map { RoundResult(cardsInRound: count, bid: bids[$0], tricksTaken: taken[$0], isBlind: false) }
         }
     }
+
+    func scoredRound(hands: [[Card]], trump: Suit?, locked: [Int?], state: GameState, scores: ScoreManager) -> [RoundResult] {
+        let order = BiddingRules.biddingOrder(dealer: state.currentDealer, playerCount: 4)
+        let blind = locked.map { $0 != nil }
+        var answered = blind
+        var bids = locked.map { $0 ?? 0 }
+        for player in order where !blind[player] {
+            let context = BotMatchContextBuilder.build(gameState: state, scoreManager: scores, playerIndex: player, playerCount: 4)!
+            let observation = BotOpenBidObservation(hand: hands[player], trump: trump, context: context,
+                                                   bids: bids, blind: blind, answered: answered)
+            bids[player] = self.bidding.makeBid(observation: observation)
+            answered[player] = true
+        }
+        let taken = self.finish(hands: hands, trick: [], player: order[0], trump: trump,
+                                     bids: bids, taken: [0, 0, 0, 0], first: nil)
+        return bids.indices.map { RoundResult(cardsInRound: hands[$0].count, bid: bids[$0],
+                                               tricksTaken: taken[$0], isBlind: blind[$0]) }
+    }
 }

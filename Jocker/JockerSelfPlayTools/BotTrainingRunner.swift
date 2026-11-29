@@ -242,6 +242,10 @@ struct BotTrainingRunner {
                 try self.verifyOpenBidParity(Array(arguments.dropFirst(2)))
                 return 0
             }
+            if arguments.dropFirst().first == "--trump-study" {
+                try self.runTrumpStudy(Array(arguments.dropFirst(2)))
+                return 0
+            }
             if arguments.dropFirst().first == "--blind-study" {
                 try self.runBlindStudy(Array(arguments.dropFirst(2)))
                 return 0

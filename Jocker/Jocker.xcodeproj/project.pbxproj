@@ -92,6 +92,7 @@
 		79E2F938D74B18DDE7C71A42 /* BotTrainingRunner+OpenBidStudy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 784F301B2F243E2C5551A008 /* BotTrainingRunner+OpenBidStudy.swift */; };
 		5DA3FC44DA8153526E4DCE30 /* BotTrainingRunner+EndgameStudy.swift in Sources */ = {isa = PBXBuildFile; fileRef = E245FA58EDFB46D966C192D5 /* BotTrainingRunner+EndgameStudy.swift */; };
 		791128CFC55643CFA04E296F /* BotTrainingRunner+BlindStudy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FA3BACCEE8846AE930D8CF1 /* BotTrainingRunner+BlindStudy.swift */; };
+		76745D85694B45848FE887A6 /* BotTrainingRunner+TrumpStudy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99C7B311FA074AD586AF549F /* BotTrainingRunner+TrumpStudy.swift */; };
 		370B1ED7A714AF88B4F52D39 /* BotTrainingRunner+OpenBidParity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C007928196D1A727A379EB4 /* BotTrainingRunner+OpenBidParity.swift */; };
 		B20000412F7900030037CA75 /* GamePlayersSettingsStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000312F7900030037CA75 /* GamePlayersSettingsStoreTests.swift */; };
 		B20000422F7900030037CA75 /* GameStatisticsTableViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000322F7900030037CA75 /* GameStatisticsTableViewTests.swift */; };
@@ -112,6 +113,7 @@
 		13D4475DB08B0CC52E94A084 /* BotOpenBidObservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = F08585E495392CFE53BA5A57 /* BotOpenBidObservation.swift */; };
 		12094D232CD45C54486278DD /* BotEndgameSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AA9407E96BF47E1262BD11D /* BotEndgameSearch.swift */; };
 		08E8EB8201664DEABFCAA954 /* BotBlindBidSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = B02023A53BC34D92B3241A15 /* BotBlindBidSearch.swift */; };
+		429C9AD43B1D468CBEA4F80B /* BotTrumpSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD422198F9148CAAF334771 /* BotTrumpSearch.swift */; };
 		3FB8451EE88AF47C153F99AB /* BotEndgameDeals.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA962A195D271BADDEE16C9B /* BotEndgameDeals.swift */; };
 		3E39ACD3917A15186F2F7662 /* BotOpenBidModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7AC2CD4B51C4584495D3783 /* BotOpenBidModel.swift */; };
 		C84010022FF600010037CA75 /* BotBlindBidMonteCarloEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C84020022FF600010037CA75 /* BotBlindBidMonteCarloEstimator.swift */; };
@@ -416,6 +418,7 @@
 		784F301B2F243E2C5551A008 /* BotTrainingRunner+OpenBidStudy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BotTrainingRunner+OpenBidStudy.swift"; sourceTree = "<group>"; };
 		E245FA58EDFB46D966C192D5 /* BotTrainingRunner+EndgameStudy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BotTrainingRunner+EndgameStudy.swift"; sourceTree = "<group>"; };
 		3FA3BACCEE8846AE930D8CF1 /* BotTrainingRunner+BlindStudy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BotTrainingRunner+BlindStudy.swift"; sourceTree = "<group>"; };
+		99C7B311FA074AD586AF549F /* BotTrainingRunner+TrumpStudy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BotTrainingRunner+TrumpStudy.swift"; sourceTree = "<group>"; };
 		7C007928196D1A727A379EB4 /* BotTrainingRunner+OpenBidParity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BotTrainingRunner+OpenBidParity.swift"; sourceTree = "<group>"; };
 		B20000312F7900030037CA75 /* GamePlayersSettingsStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamePlayersSettingsStoreTests.swift; sourceTree = "<group>"; };
 		B20000322F7900030037CA75 /* GameStatisticsTableViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameStatisticsTableViewTests.swift; sourceTree = "<group>"; };
@@ -435,6 +438,7 @@
 		F08585E495392CFE53BA5A57 /* BotOpenBidObservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotOpenBidObservation.swift; sourceTree = "<group>"; };
 		4AA9407E96BF47E1262BD11D /* BotEndgameSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotEndgameSearch.swift; sourceTree = "<group>"; };
 		B02023A53BC34D92B3241A15 /* BotBlindBidSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotBlindBidSearch.swift; sourceTree = "<group>"; };
+		EBD422198F9148CAAF334771 /* BotTrumpSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotTrumpSearch.swift; sourceTree = "<group>"; };
 		CA962A195D271BADDEE16C9B /* BotEndgameDeals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotEndgameDeals.swift; sourceTree = "<group>"; };
 		F7AC2CD4B51C4584495D3783 /* BotOpenBidModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotOpenBidModel.swift; sourceTree = "<group>"; };
 		C84020022FF600010037CA75 /* BotBlindBidMonteCarloEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BotBlindBidMonteCarloEstimator.swift; sourceTree = "<group>"; };
@@ -929,6 +933,7 @@
 						F08585E495392CFE53BA5A57 /* BotOpenBidObservation.swift */,
 						4AA9407E96BF47E1262BD11D /* BotEndgameSearch.swift */,
 						B02023A53BC34D92B3241A15 /* BotBlindBidSearch.swift */,
+						EBD422198F9148CAAF334771 /* BotTrumpSearch.swift */,
 						CA962A195D271BADDEE16C9B /* BotEndgameDeals.swift */,
 						F7AC2CD4B51C4584495D3783 /* BotOpenBidModel.swift */,
 						C84020022FF600010037CA75 /* BotBlindBidMonteCarloEstimator.swift */,
@@ -993,6 +998,7 @@
 				784F301B2F243E2C5551A008 /* BotTrainingRunner+OpenBidStudy.swift */,
 				E245FA58EDFB46D966C192D5 /* BotTrainingRunner+EndgameStudy.swift */,
 				3FA3BACCEE8846AE930D8CF1 /* BotTrainingRunner+BlindStudy.swift */,
+				99C7B311FA074AD586AF549F /* BotTrainingRunner+TrumpStudy.swift */,
 				7C007928196D1A727A379EB4 /* BotTrainingRunner+OpenBidParity.swift */,
 			);
 			path = JockerSelfPlayTools;
@@ -1564,6 +1570,7 @@
 				13D4475DB08B0CC52E94A084 /* BotOpenBidObservation.swift in Sources */,
 				12094D232CD45C54486278DD /* BotEndgameSearch.swift in Sources */,
 				08E8EB8201664DEABFCAA954 /* BotBlindBidSearch.swift in Sources */,
+				429C9AD43B1D468CBEA4F80B /* BotTrumpSearch.swift in Sources */,
 				3FB8451EE88AF47C153F99AB /* BotEndgameDeals.swift in Sources */,
 				3E39ACD3917A15186F2F7662 /* BotOpenBidModel.swift in Sources */,
 				C84010022FF600010037CA75 /* BotBlindBidMonteCarloEstimator.swift in Sources */,
@@ -1788,6 +1795,7 @@
 				13D4475DB08B0CC52E94A084 /* BotOpenBidObservation.swift in Sources */,
 				12094D232CD45C54486278DD /* BotEndgameSearch.swift in Sources */,
 				08E8EB8201664DEABFCAA954 /* BotBlindBidSearch.swift in Sources */,
+				429C9AD43B1D468CBEA4F80B /* BotTrumpSearch.swift in Sources */,
 				3FB8451EE88AF47C153F99AB /* BotEndgameDeals.swift in Sources */,
 				3E39ACD3917A15186F2F7662 /* BotOpenBidModel.swift in Sources */,
 				C84010022FF600010037CA75 /* BotBlindBidMonteCarloEstimator.swift in Sources */,
@@ -1834,6 +1842,7 @@
 				79E2F938D74B18DDE7C71A42 /* BotTrainingRunner+OpenBidStudy.swift in Sources */,
 				5DA3FC44DA8153526E4DCE30 /* BotTrainingRunner+EndgameStudy.swift in Sources */,
 				791128CFC55643CFA04E296F /* BotTrainingRunner+BlindStudy.swift in Sources */,
+				76745D85694B45848FE887A6 /* BotTrainingRunner+TrumpStudy.swift in Sources */,
 				370B1ED7A714AF88B4F52D39 /* BotTrainingRunner+OpenBidParity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

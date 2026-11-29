@@ -2,7 +2,7 @@
 
 ## Metadata
 
-- source_task: [JCR-021](../tasks-ready/JCR-021-trump-choice.md)
+- source_task: [JCR-021](../implementation/JCR-021-trump-choice.md)
 - requirements: REQ-BOT-005 (implements), REQ-BOT-001 (constrains), REQ-SAVE-001 (constrains)
 - branch: codex/JCR-021-trump-choice
 - readiness: yes

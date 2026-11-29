@@ -20,6 +20,8 @@ extension BotSelfPlayEvolutionEngine {
 
     typealias OpenBidDecision = (BotOpenBidObservation, Int, SimulationMatch) -> Int
 
+    typealias TrumpTrace = (SimulationMatch, [Card], [Int?], Suit?, Suit?, [BotTrumpSearch.Alternative]) -> Void
+
     struct BlindTrace {
         let seat: Int
         let record: (SimulationMatch, [Int], [Bool], Int?, [BotBlindBidSearch.Alternative]) -> Void
@@ -32,6 +34,7 @@ extension BotSelfPlayEvolutionEngine {
     }
 
     struct SimulationMatch {
+        var trumpTrace: TrumpTrace?
         var blindTrace: BlindTrace?
         var turnTrace: TurnTrace?
         var timedBidSeat: Int?

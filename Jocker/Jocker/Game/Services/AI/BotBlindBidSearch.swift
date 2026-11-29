@@ -72,7 +72,7 @@ struct BotBlindBidSearch {
                                   currentPlayer: (currentDealer + 1) % 4, phase: .bidding)
                     // On later deals the continuation policy waits for cards on all four seats.
                     let locked = offset == 0 ? locks[index] : Array(repeating: nil, count: 4)
-                    let results = self.finish(deal, locked: locked, state: state, scores: ledger)
+                    let results = self.play.scoredRound(hands: deal.hands, trump: deal.trump, locked: locked, state: state, scores: ledger)
                     ledger.recordRoundResults(results)
                     if offset == 0 {
                         let result = results[seat]
@@ -113,23 +113,5 @@ struct BotBlindBidSearch {
         let shown = hands[(dealer + 1) % 4].prefix(rule.cardsToDealBeforeChoicePerPlayer)
         return Deal(hands: hands.map { $0.sorted() },
                     trump: self.trump.selectTrump(from: Array(shown), isPlayerChosenTrumpStage: true))
-    }
-
-    private func finish(_ deal: Deal, locked: [Int?], state: GameState, scores: ScoreManager) -> [RoundResult] {
-        let order = BiddingRules.biddingOrder(dealer: state.currentDealer, playerCount: 4)
-        let blind = locked.map { $0 != nil }
-        var answered = blind
-        var bids = locked.map { $0 ?? 0 }
-        for player in order where !blind[player] {
-            let context = BotMatchContextBuilder.build(gameState: state, scoreManager: scores, playerIndex: player, playerCount: 4)!
-            let observation = BotOpenBidObservation(hand: deal.hands[player], trump: deal.trump, context: context,
-                                                   bids: bids, blind: blind, answered: answered)
-            bids[player] = self.bidding.makeBid(observation: observation)
-            answered[player] = true
-        }
-        let taken = self.play.finish(hands: deal.hands, trick: [], player: order[0], trump: deal.trump,
-                                     bids: bids, taken: [0, 0, 0, 0], first: nil)
-        return bids.indices.map { RoundResult(cardsInRound: deal.hands[$0].count, bid: bids[$0],
-                                               tricksTaken: taken[$0], isBlind: blind[$0]) }
     }
 }

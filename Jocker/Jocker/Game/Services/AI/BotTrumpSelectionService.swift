@@ -84,6 +84,26 @@ final class BotTrumpSelectionService {
         return best.suit
     }
 
+    func selectTrump(from hand: [Card], player: Int, state: GameState, scores: ScoreManager,
+                     bids: [Int], blind: [Bool],
+                     record: ((Suit?, Suit?, [BotTrumpSearch.Alternative]) -> Void)? = nil) -> Suit? {
+        let stock = self.selectTrump(from: hand, isPlayerChosenTrumpStage: true)
+        guard let seed = self.tuning.trumpSearchSeed, self.tuning.difficulty == .hard,
+              state.gameMode == .freeForAll, state.playerCount == 4,
+              state.currentBlock == .second || state.currentBlock == .fourth,
+              player == (state.currentDealer + 1) % 4, hand.count == 3,
+              bids.count == 4, blind.count == 4, scores.currentBlockRoundResults.count == 4,
+              scores.currentBlockRoundResults.allSatisfy({ $0.count == state.currentRoundInBlock }) else { return stock }
+        let locked = bids.indices.map { blind[$0] ? bids[$0] : nil }
+        let options = BotTrumpSearch(tuning: self.tuning).estimates(hand: hand, seat: player, block: state.currentBlock,
+            round: state.currentRoundInBlock, locked: locked, scores: scores, seed: seed)
+        guard let maximum = options.map(\.margin).max() else { return stock }
+        let best = options.filter { $0.margin == maximum }
+        let chosen = best.contains { $0.suit == stock } ? stock : best[0].suit
+        record?(stock, chosen, options)
+        return chosen
+    }
+
     private func twoOfThreeSameSuitBonus(
         in hand: [Card],
         isPlayerChosenTrumpStage: Bool

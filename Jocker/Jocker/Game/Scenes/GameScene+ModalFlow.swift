@@ -112,16 +112,14 @@ extension GameScene {
         context: TrumpChoiceContext,
         completion: @escaping (Suit?) -> Void
     ) {
-        let fallbackTrump = botTrumpSelectionService(for: context.playerIndex).selectTrump(
-            from: context.handCards,
-            isPlayerChosenTrumpStage: true
-        )
-
-        if isBotPlayer(context.playerIndex) {
-            completion(fallbackTrump)
+        let service = self.botTrumpSelectionService(for: context.playerIndex)
+        if self.isBotPlayer(context.playerIndex) {
+            completion(service.selectTrump(from: context.handCards, player: context.playerIndex,
+                state: self.gameState, scores: self.scoreManager, bids: self.flow.bids, blind: self.flow.blindSelections))
             return
         }
 
+        let fallbackTrump = service.selectTrump(from: context.handCards, isPlayerChosenTrumpStage: true)
         let playerName = gameState.players.indices.contains(context.playerIndex)
             ? gameState.players[context.playerIndex].name
             : "Игрок \(context.playerIndex + 1)"

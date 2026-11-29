@@ -111,4 +111,25 @@ final class BotTrumpSelectionServiceTests: XCTestCase {
 
         XCTAssertEqual(trump, .spades)
     }
+
+    func testEveryTrumpIncludingNoTrumpUsesOnlyVisibleCards() {
+        var tuning = BotTuning.live(difficulty: .hard)
+        tuning.trumpSearchSeed = 21
+        let service = BotTrumpSelectionService(tuning: tuning)
+        let visible: [Card] = [.joker, .regular(suit: .clubs, rank: .ace), .regular(suit: .clubs, rank: .king)]
+        let state = GameState(playerCount: 4)
+        state.startGame(initialDealerIndex: 3)
+        state.restore(players: state.players, block: .fourth, round: 0, dealer: 3, currentPlayer: 0, phase: .bidding)
+        let scores = ScoreManager(playerCount: 4)
+        var observations: [[BotTrumpSearch.Alternative]] = []
+        for hand in [visible, Array(visible.reversed())] {
+            _ = service.selectTrump(from: hand, player: 0, state: state, scores: scores,
+                bids: [0, 0, 1, 0], blind: [true, false, true, false]) { _, _, options in
+                    observations.append(options)
+                }
+        }
+        XCTAssertEqual(observations.count, 2)
+        XCTAssertEqual(observations.first?.map(\.suit), [nil] + Suit.allCases.map(Optional.some))
+        XCTAssertEqual(observations.first, observations.last)
+    }
 }

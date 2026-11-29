@@ -216,6 +216,8 @@ struct BotTuning: Codable, Hashable {
     /// A nil seed selects the stock turn policy, independently of the open-bid model.
     var endgameSearchSeed: UInt64?
 
+    var trumpSearchSeed: UInt64?
+
     var blindSearchSeed: UInt64?
 
     static func live(difficulty: BotDifficulty) -> Self {
