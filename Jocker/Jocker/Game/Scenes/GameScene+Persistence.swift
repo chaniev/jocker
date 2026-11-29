@@ -104,6 +104,9 @@ extension GameScene {
     func pauseSession() {
         guard !self.isSessionPaused, !self.isExitingSession else { return }
         self.isSessionPaused = true
+        if self.trickNode.isCollectingTrick {
+            self.trickNode.clearTrick(toPosition: self.trickNode.centerPosition, animated: false)
+        }
         self.flowGeneration += 1
         self.removeAllActions()
         self.enumerateChildNodes(withName: "//*") { node, _ in node.removeAllActions() }

@@ -10,7 +10,7 @@ import SpriteKit
 extension GameScene {
     // MARK: - Playing Flow
 
-    func registerTrickWin(for playerIndex: Int) {
+    func registerTrickWin(for playerIndex: Int, delayBeforeCollection: TimeInterval = 0) {
         guard playerIndex >= 0, playerIndex < playerCount else { return }
         let playedCards = trickNode.playedCards
         let blockIndex = max(0, gameState.currentBlock.rawValue - 1)
@@ -23,12 +23,6 @@ extension GameScene {
         )
 
         clearJokerLeadInfo()
-        trickNode.clearTrick(
-            toPosition: players[playerIndex].position,
-            animated: true
-        ) { [weak self] in
-            self?.runBotTurnIfNeeded()
-        }
         gameState.completeTrick(winner: playerIndex)
         players[playerIndex].incrementTricks()
         coordinator.completeRoundIfNeeded(
@@ -38,12 +32,24 @@ extension GameScene {
         )
         resetTrumpStateIfRoundFinished()
         self.flow.stage = self.gameState.phase == .roundEnd ? .roundEnd : .playing
-        if self.scoreManager.completedBlocks.count < GameConstants.totalBlocks { self.checkpoint() }
-
-        updateGameInfoLabel()
-        updateTurnUI(animated: true)
-        _ = tryPresentBlockResultsIfNeeded()
-        _ = tryPresentGameResultsIfNeeded()
+        self.trickNode.clearTrick(
+            toPosition: self.players[playerIndex].position,
+            delayBeforeCollection: delayBeforeCollection
+        ) { [weak self] in
+            guard let self else { return }
+            self.updateGameInfoLabel()
+            self.updateTurnUI(animated: true)
+            _ = self.tryPresentBlockResultsIfNeeded()
+            if self.persistence == nil || self.terminalCommitted {
+                _ = self.tryPresentGameResultsIfNeeded()
+            }
+            self.runBotTurnIfNeeded()
+        }
+        if self.scoreManager.completedBlocks.count < GameConstants.totalBlocks {
+            self.checkpoint()
+        } else if self.persistence != nil {
+            self.commitTerminalSession()
+        }
     }
 
     func resetTrumpStateIfRoundFinished(animated: Bool = true) {
@@ -236,7 +242,7 @@ extension GameScene {
     private func resolveTrickIfNeeded(resolutionDelay: TimeInterval) -> Bool {
         guard self.trickNode.playedCards.count == self.playerCount,
               let winner = TrickTakingResolver.winnerPlayerIndex(playedCards: self.trickNode.playedCards, trump: self.currentTrump) else { return false }
-        self.registerTrickWin(for: winner)
+        self.registerTrickWin(for: winner, delayBeforeCollection: resolutionDelay)
         return true
     }
 

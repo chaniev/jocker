@@ -15,6 +15,7 @@ class TrickNode: SKNode {
     private let rendersCards: Bool
     private(set) var playedCards: [PlayedTrickCard] = []
     private var playedCardNodes: [CardNode] = []
+    private(set) var isCollectingTrick = false
     var centerPosition: CGPoint = .zero
     var cardRadius: CGFloat = 100  // Радиус размещения карт вокруг центра
     private static let simulationPlaceholderCardNode = CardNode(card: .joker, faceUp: false)
@@ -95,45 +96,43 @@ class TrickNode: SKNode {
     }
 
     /// Очистить взятку (забрать карты)
-    func clearTrick(toPosition position: CGPoint, animated: Bool = true, completion: (() -> Void)? = nil) {
-        guard rendersCards else {
-            playedCardNodes.removeAll()
-            playedCards.removeAll()
+    func clearTrick(
+        toPosition position: CGPoint,
+        animated: Bool = true,
+        delayBeforeCollection: TimeInterval = 0,
+        completion: (() -> Void)? = nil
+    ) {
+        self.playedCards.removeAll()
+        guard animated, !self.playedCardNodes.isEmpty else {
+            self.playedCardNodes.forEach { card in
+                card.removeAllActions()
+                card.removeFromParent()
+            }
+            self.playedCardNodes.removeAll()
+            self.isCollectingTrick = false
             completion?()
             return
         }
 
-        guard !playedCardNodes.isEmpty else {
-            completion?()
-            return
-        }
-
-        if animated {
-            var completionCount = 0
-            let totalCards = playedCardNodes.count
-
-            for cardNode in playedCardNodes {
-                let move = SKAction.move(to: position, duration: 0.4)
-                let fadeOut = SKAction.fadeOut(withDuration: 0.3)
-                let scale = SKAction.scale(to: 0.5, duration: 0.4)
-                let group = SKAction.group([move, fadeOut, scale])
-
-                cardNode.run(group) {
-                    cardNode.removeFromParent()
-                    completionCount += 1
-
-                    if completionCount == totalCards {
-                        completion?()
-                    }
+        self.isCollectingTrick = true
+        var remainingCards = self.playedCardNodes.count
+        let collect = SKAction.group([
+            .move(to: position, duration: 0.4),
+            .fadeOut(withDuration: 0.3),
+            .scale(to: 0.5, duration: 0.4)
+        ])
+        let sequence = SKAction.sequence([.wait(forDuration: delayBeforeCollection), collect])
+        for card in self.playedCardNodes {
+            card.run(sequence) { [weak self, weak card] in
+                card?.removeFromParent()
+                remainingCards -= 1
+                if remainingCards == 0 {
+                    self?.playedCardNodes.removeAll()
+                    self?.isCollectingTrick = false
+                    completion?()
                 }
             }
-        } else {
-            playedCardNodes.forEach { $0.removeFromParent() }
-            completion?()
         }
-
-        playedCardNodes.removeAll()
-        playedCards.removeAll()
     }
 
     /// Определить победителя взятки

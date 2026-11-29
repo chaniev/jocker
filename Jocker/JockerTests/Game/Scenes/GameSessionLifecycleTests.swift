@@ -1,5 +1,6 @@
 import XCTest
 import SpriteKit
+import UIKit
 @testable import Jocker
 
 final class GameSessionLifecycleTests: XCTestCase {
@@ -62,6 +63,62 @@ final class GameSessionLifecycleTests: XCTestCase {
         XCTAssertEqual(restored.trickNode.playedCards, scene.trickNode.playedCards)
     }
 
+    func testLastCardLandsBeforeCollectionAndRoundIsAlreadySaved() throws {
+        let store = Store()
+        let scene = self.scene(store: store)
+        scene.trickNode = TrickNode()
+        let display = SKScene(size: scene.size)
+        display.addChild(scene.trickNode)
+        let window = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows).first(where: \.isKeyWindow))
+        let view = SKView(frame: window.bounds)
+        window.addSubview(view)
+        defer { view.removeFromSuperview() }
+        view.presentScene(display)
+        display.speed = 0.5
+        let lastCard = try self.playFirstTrick(in: scene).last
+        let snapshot = try XCTUnwrap(store.saved)
+        XCTAssertTrue(snapshot.trick.isEmpty)
+        XCTAssertEqual(snapshot.flow.stage, .roundEnd)
+        XCTAssertEqual(snapshot.state.players.map(\.tricks).reduce(0, +), 1)
+
+        let finished = self.expectation(description: "Взятка собрана")
+        display.run(.sequence([
+            .wait(forDuration: 0.37),
+            .run {
+                let cards = scene.trickNode.children.compactMap { $0 as? CardNode }
+                XCTAssertEqual(cards.count, scene.playerCount)
+                XCTAssertEqual(cards.last?.card, lastCard)
+                XCTAssertEqual(cards.last?.alpha ?? 0, 1, accuracy: 0.01)
+                XCTAssertEqual(cards.last?.xScale ?? 0, 1, accuracy: 0.01)
+                XCTAssertFalse(scene.canDealCards)
+            },
+            .wait(forDuration: 0.9),
+            .run {
+                XCTAssertTrue(scene.trickNode.children.isEmpty)
+                XCTAssertTrue(scene.canDealCards)
+                finished.fulfill()
+            }
+        ]))
+        self.wait(for: [finished], timeout: 10)
+    }
+
+    func testBackgroundDuringCollectionRestoresAlreadyAwardedTrick() throws {
+        let scene = self.scene(store: Store())
+        scene.trickNode = TrickNode()
+        _ = try self.playFirstTrick(in: scene)
+        XCTAssertTrue(scene.isInteractionBlocked)
+
+        scene.pauseSession()
+        scene.foregroundSession()
+
+        XCTAssertTrue(scene.trickNode.children.isEmpty)
+        XCTAssertEqual(scene.gameState.players.map(\.tricksTaken).reduce(0, +), 1)
+        XCTAssertEqual(scene.dealHistory(forBlockIndex: 0, roundIndex: 0)?.tricks.count, 1)
+        XCTAssertTrue(scene.canDealCards)
+        XCTAssertFalse(scene.isInteractionBlocked)
+    }
+
     func testBackgroundInvalidatesOldJokerCallbackAndDoubleForegroundRequestsOnlyOnce() throws {
         let store = Store()
         let scene = self.scene(store: store, jokerFirst: true)
@@ -117,6 +174,18 @@ final class GameSessionLifecycleTests: XCTestCase {
         XCTAssertNoThrow(try XCTUnwrap(exitResult).get())
         XCTAssertNotNil(store.saved)
         XCTAssertTrue(scene.isExitingSession)
+    }
+
+    private func playFirstTrick(in scene: GameScene) throws -> [Card] {
+        var played: [Card] = []
+        for _ in scene.players {
+            let player = scene.gameState.currentPlayer
+            let card = try XCTUnwrap(scene.players[player].hand.cards.first)
+            _ = scene.players[player].hand.removeCard(card, animated: false)
+            scene.playCardOnTable(card, by: player)
+            played.append(card)
+        }
+        return played
     }
 
     private func scene(store: Store, jokerFirst: Bool = false) -> GameScene {

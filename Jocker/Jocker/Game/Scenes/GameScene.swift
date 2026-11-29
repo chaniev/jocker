@@ -157,7 +157,7 @@ class GameScene: SKScene {
     }
 
     var isInteractionBlocked: Bool {
-        return isSessionPaused || isExitingSession || terminalInFlight || flow.stage == .terminal || coordinator.isInteractionLocked || interactionState.isBlockingInteraction
+        return self.trickNode.isCollectingTrick || isSessionPaused || isExitingSession || terminalInFlight || flow.stage == .terminal || coordinator.isInteractionLocked || interactionState.isBlockingInteraction
     }
 
     convenience init(size: CGSize, environment: GameEnvironment) {
@@ -324,6 +324,7 @@ class GameScene: SKScene {
     }
 
     var canDealCards: Bool {
+        guard !self.trickNode.isCollectingTrick else { return false }
         guard gameState.phase != .notStarted else { return false }
         guard gameState.phase != .gameEnd else { return false }
 
@@ -1289,6 +1290,7 @@ class GameScene: SKScene {
             return true
         }
 
+        guard !self.trickNode.isCollectingTrick, !self.isSessionPaused else { return false }
         let playerSummaries = buildFinalGamePlayerSummaries()
         guard !playerSummaries.isEmpty else { return false }
 
