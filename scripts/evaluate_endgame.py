@@ -1,4 +1,4 @@
-"""Run or resume the preregistered JCR-019 paired full-match experiment."""
+"""Run or resume the preregistered paired full-match experiment."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
@@ -16,25 +16,29 @@ from time import monotonic
 from run_open_bid_study import ROOT, interval, metrics, read, write
 
 
-def register(out, phase, binary, pilot):
+def register(out, phase, binary, pilot, study):
     binary_hash = sha256(binary.read_bytes()).hexdigest()
     path = out / "protocol.json"
     if path.exists():
         design = read(path)
-        if design["binarySHA256"] != binary_hash or design["phase"] != phase:
+        if design["binarySHA256"] != binary_hash or design["phase"] != phase or design.get("study", "endgame") != study:
             raise ValueError("Existing protocol requires its frozen executable and phase")
         return design
     needed = None
     count = 12
     if phase == "final":
         pilot_summary = read(pilot / "result.json")
-        if read(pilot / "protocol.json")["binarySHA256"] != binary_hash:
+        pilot_protocol = read(pilot / "protocol.json")
+        if pilot_protocol["binarySHA256"] != binary_hash or pilot_protocol.get("study", "endgame") != study:
             raise ValueError("Final runner differs from pilot")
         needed = max(2, math.ceil((2.802 * pilot_summary["hard"]["pairedSD"] / .02) ** 2))
         count = min(600, max(200, needed))
     # Earlier JCR-017 registrations draw only 48-bit seeds. Give each phase a
     # disjoint namespace, and put deal and internal sampling seeds in separate ranges.
     base = (0x19 if phase == "pilot" else 0x1A) << 56
+    if study == "blind":
+        base = (0x20 if phase == "pilot" else 0x21) << 56
+
     def seeds(namespace):
         seen = set()
         while len(seen) < count:
@@ -42,14 +46,14 @@ def register(out, phase, binary, pilot):
             if seed not in seen:
                 seen.add(seed)
                 yield seed
-    design = dict(version=1, phase=phase, source=subprocess.check_output(
+    design = dict(version=1, study=study, phase=phase, source=subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(), binarySHA256=binary_hash,
         pairs=list(zip(seeds(1), seeds(2))), targetN=needed, cap=600,
-        tables=["hard", "mixed"], seats=list(range(4)), arms=["stock", "search"], samples=12,
+        tables=["hard", "mixed"], seats=list(range(4)), arms=["stock", "search"], samples=6 if study == "blind" else 12,
         openBidModel="0102270e86bdb3b9c892db42a2a844ed7dce47ffe201b862219953a936744562",
         dealSchedule=2, bootstrapDraws=20000, bootstrapSeed=190019,
         criterion="hard lower 95% > 0 and mean margin delta >= 0 and mixed win delta >= 0",
-        deviceP95BudgetMS=40, command=sys.argv)
+        deviceP95BudgetMS=100 if study == "blind" else 40, command=sys.argv)
     write(path, design)
     shutil.copy2(binary.parent / "manifest.json", out / "runner-manifest.json")
     shutil.copy2(binary, out / "runner")
@@ -64,7 +68,8 @@ def match_file(out, job):
 def play(out, design, job):
     pair, seat, table, arm = job
     target = match_file(out, job)
-    command = [out / "runner", "--endgame-study", arm, *map(str, pair), str(seat), table,
+    study = design.get("study", "endgame")
+    command = [out / "runner", f"--{study}-study", arm, *map(str, pair), str(seat), table,
                "trace" if design["phase"] == "pilot" and arm == "search" else "quiet", target]
     if not target.exists():
         subprocess.run(command, check=True)
@@ -87,6 +92,7 @@ def summarize(out, design):
     summary = {}
     for table in design["tables"]:
         rows, forks, changed, legal, searched = [], 0, 0, 0, 0
+        strata = {}
         for pair in design["pairs"]:
             row = {}
             for arm in design["arms"]:
@@ -96,6 +102,22 @@ def summarize(out, design):
                 for game in games:
                     for p in game["positions"]:
                         forks += 1
+                        if design.get("study") == "blind":
+                            differs = p.get("chosen") != p.get("stock")
+                            changed += differs
+                            legal += len(p["options"])
+                            deficit = max(p["totals"]) - p["totals"][game["seat"]]
+                            group = "leading" if deficit == 0 else "behindUpTo200" if deficit <= 200 else "behindOver200"
+                            for label in [group] + (["lastDeal"] if p["round"] == 3 else []):
+                                tally = strata.setdefault(label, {"decisions": 0, "changed": 0, "waits": 0,
+                                                                 "chosenWins": 0, "waitWins": 0})
+                                tally["decisions"] += 1
+                                tally["changed"] += differs
+                                tally["waits"] += p.get("chosen") is None
+                                option = next(o for o in p["options"] if o.get("bid") == p.get("chosen"))
+                                tally["chosenWins"] += option["wins"]
+                                tally["waitWins"] += p["options"][0]["wins"]
+                            continue
                         changed += p["chosen"] != p["stock"]
                         legal += len(p["moves"])
                         searched += len(set(p["stockSearch"]))
@@ -106,6 +128,9 @@ def summarize(out, design):
         summary[table] = {key: mean(r[key] for r in rows) for key in rows[0]}
         summary[table].update(ci=interval(rows, "deltaWin", design), pairedSD=stdev(r["deltaWin"] for r in rows),
                               tracedForks=forks, changedMoves=changed, legalActions=legal, stockSearched=searched)
+        if design.get("study") == "blind":
+            summary[table]["strata"] = strata
+            del summary[table]["stockSearched"]
     summary["passesStrength"] = (summary["hard"]["ci"][0] > 0 and summary["hard"]["deltaMargin"] >= 0
                                  and summary["mixed"]["deltaWin"] >= 0)
     write(out / "result.json", summary)
@@ -115,6 +140,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("phase", choices=("pilot", "final"))
     parser.add_argument("out", type=Path)
+    parser.add_argument("--study", choices=("endgame", "blind"), default="endgame")
     parser.add_argument("--pilot", type=Path)
     parser.add_argument("--workers", type=int, default=min(12, os.cpu_count() or 1))
     args = parser.parse_args()
@@ -126,7 +152,7 @@ def main():
     if not (out / "protocol.json").exists():
         binary = Path(subprocess.check_output([sys.executable, "scripts/training_runner_cache.py", "--root", ROOT],
                                                cwd=ROOT, text=True).strip())
-    design = register(out, args.phase, binary, args.pilot)
+    design = register(out, args.phase, binary, args.pilot, args.study)
     if sha256((out / "runner").read_bytes()).hexdigest() != design["binarySHA256"]:
         raise ValueError("Frozen binary checksum mismatch")
     start = monotonic()

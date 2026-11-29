@@ -10,11 +10,15 @@ import Foundation
 /// Фасад авто-заказа взяток для бота.
 /// Делегирует обычный bid selection и blind bidding в отдельные policy/services.
 final class BotBiddingService {
+    private let blindSearchSeed: UInt64?
+    private let blindSearch: BotBlindBidSearch?
     private let openBidModel: BotOpenBidModel?
     private let bidSelectionService: BotBidSelectionService
     private let blindBidPolicy: BotBlindBidPolicy
 
     init(tuning: BotTuning = BotTuning(difficulty: .hard)) {
+        self.blindSearchSeed = tuning.difficulty == .hard ? tuning.blindSearchSeed : nil
+        self.blindSearch = self.blindSearchSeed == nil ? nil : BotBlindBidSearch(tuning: tuning)
         self.openBidModel = tuning.difficulty == .hard ? tuning.openBidModel : nil
         let handStrengthModel = BotHandStrengthModel(tuning: tuning)
         let biddingPolicy = tuning.runtimePolicy.bidding
@@ -57,6 +61,30 @@ final class BotBiddingService {
             forbiddenBid: forbiddenBid,
             matchContext: matchContext
         )
+    }
+
+    func preDealDecision(for player: Int, state: GameState, scores: ScoreManager, bids: [Int], blind: [Bool],
+                         record: ((Int?, [BotBlindBidSearch.Alternative]) -> Void)? = nil) -> Int? {
+        guard state.currentBlock == .fourth, state.canChooseBlindBid(forPlayer: player, blindSelections: blind) else {
+            return nil
+        }
+        let allowed = state.allowedBids(forPlayer: player, bids: bids)
+        let context = BotMatchContextBuilder.build(gameState: state, scoreManager: scores,
+                                                   playerIndex: player, playerCount: state.playerCount)
+        func stock() -> Int? {
+            self.makePreDealBlindBid(playerIndex: player, dealerIndex: state.currentDealer,
+                cardsInRound: state.currentCardsPerPlayer, allowedBlindBids: allowed, canChooseBlind: true,
+                totalScores: scores.totalScoresIncludingCurrentBlock, matchContext: context)
+        }
+        guard let search = self.blindSearch, let seed = self.blindSearchSeed, state.gameMode == .freeForAll,
+              state.playerCount == 4, bids.count == 4, blind.count == 4, !allowed.isEmpty,
+              scores.currentBlockRoundResults.allSatisfy({ $0.count == state.currentRoundInBlock }) else {
+            return stock()
+        }
+        let options = search.estimates(seat: player, dealer: state.currentDealer, round: state.currentRoundInBlock,
+            allowed: allowed, bids: bids, blind: blind, scores: scores, seed: seed)
+        if let record { record(stock(), options) }
+        return BotBlindBidSearch.choice(options)
     }
 
     /// Решение бота о ставке «в тёмную» до раздачи.

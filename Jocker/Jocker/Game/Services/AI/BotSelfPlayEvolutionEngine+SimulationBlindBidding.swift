@@ -61,7 +61,14 @@ extension BotSelfPlayEvolutionEngine {
 
             let context = match?.context(for: playerIndex)
             func decision(using service: BotBiddingService) -> Int? {
-                service.makePreDealBlindBid(
+                if let match {
+                    let trace = match.blindTrace
+                    return service.preDealDecision(for: playerIndex, state: match.state, scores: match.scores,
+                        bids: lockedBids, blind: blindSelections, record: trace?.seat == playerIndex ? { stock, options in
+                            trace?.record(match, lockedBids, blindSelections, stock, options)
+                        } : nil)
+                }
+                return service.makePreDealBlindBid(
                     playerIndex: playerIndex,
                     dealerIndex: dealer,
                     cardsInRound: cardsInRound,

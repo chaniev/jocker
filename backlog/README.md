@@ -27,7 +27,7 @@
 | [JCR-017](done/2026-11-28/JCR-017-open-bid-bot.md) | — | done | Обучаемый открытый заказ для hard в индивидуальной игре вчетвером | [Компактная модель и проверки](done/2026-11-28/JCR-017-open-bid-bot.md#обучение-компактной-модели) |
 | [JCR-018](needs-clarification/JCR-018-language-model-bot.md) | — | needs-clarification | Усиление игрового бота с помощью языковой модели | [Границы первого исследования](needs-clarification/JCR-018-language-model-bot.md#границы-первого-исследования) |
 | [JCR-019](done/2026-11-29/JCR-019-endgame-play.md) | — | done | Концовки и объявления джокера для hard | [Этап 1](done/2026-11-29/JCR-019-endgame-play.plan.md) |
-| [JCR-020](tasks-ready/JCR-020-blind-bid.md) | — | tasks-ready | Выбор между тёмным и открытым заказом для hard | [Этап 2](implementation-plans/JCR-020-blind-bid.plan.md) |
+| [JCR-020](implementation/JCR-020-blind-bid.md) | — | implementation | Выбор между тёмным и открытым заказом для hard | [Этап 2](implementation-plans/JCR-020-blind-bid.plan.md) |
 | [JCR-021](tasks-ready/JCR-021-trump-choice.md) | — | tasks-ready | Выбор масти или игры без козыря для hard | [Этап 3](implementation-plans/JCR-021-trump-choice.plan.md) |
 
 Для JCR-001 выполнен [план реализации](done/2026-11-18/JCR-001-save-and-resume.plan.md).

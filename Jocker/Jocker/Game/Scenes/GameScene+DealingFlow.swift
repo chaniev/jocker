@@ -65,10 +65,8 @@ extension GameScene {
         else if self.isHumanPlayer(player) {
             self.requestHumanPreDealBlindChoice(context: .init(playerIndex: player, allowedBlindBids: bids, canChooseBlind: true), completion: apply)
         } else {
-            let bid = self.botBiddingService(for: player).makePreDealBlindBid(playerIndex: player,
-                dealerIndex: self.gameState.currentDealer, cardsInRound: self.gameState.currentCardsPerPlayer,
-                allowedBlindBids: bids, canChooseBlind: true, totalScores: self.scoreManager.totalScoresIncludingCurrentBlock,
-                matchContext: self.botMatchContext(for: player))
+            let bid = self.botBiddingService(for: player).preDealDecision(for: player, state: self.gameState,
+                scores: self.scoreManager, bids: self.flow.bids, blind: self.flow.blindSelections)
             apply(bid != nil, bid)
         }
     }

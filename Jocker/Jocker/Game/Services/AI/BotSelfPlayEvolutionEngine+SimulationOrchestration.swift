@@ -81,7 +81,7 @@ extension BotSelfPlayEvolutionEngine {
         tuningsBySeat: [BotTuning],
         seed: UInt64,
         coverage: DecisionCoverage? = nil, timedBidSeat: Int? = nil, recordBidTime: ((Int, UInt64) -> Void)? = nil,
-        turnTrace: TurnTrace? = nil, openBidDecision: OpenBidDecision? = nil
+        turnTrace: TurnTrace? = nil, blindTrace: BlindTrace? = nil, openBidDecision: OpenBidDecision? = nil
     ) -> SimulatedGameRun {
         let playerCount = tuningsBySeat.count
         var rng = SelfPlayRandomGenerator(seed: seed)
@@ -92,6 +92,7 @@ extension BotSelfPlayEvolutionEngine {
         var metrics = SimulationMetricsAccumulator(playerCount: playerCount)
         var match = SimulationMatch(playerCount: playerCount, initialDealer: Int.random(in: 0..<playerCount, using: &rng))
 
+        match.blindTrace = blindTrace
         match.turnTrace = turnTrace
         match.timedBidSeat = timedBidSeat
         match.recordBidTime = recordBidTime

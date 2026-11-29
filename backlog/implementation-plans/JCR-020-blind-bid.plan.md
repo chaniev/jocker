@@ -2,7 +2,7 @@
 
 ## Metadata
 
-- source_task: [JCR-020](../tasks-ready/JCR-020-blind-bid.md)
+- source_task: [JCR-020](../implementation/JCR-020-blind-bid.md)
 - requirements: REQ-BOT-004 (implements), REQ-BOT-001 (constrains), REQ-SAVE-001 (constrains)
 - branch: codex/JCR-020-blind-bid
 - readiness: yes

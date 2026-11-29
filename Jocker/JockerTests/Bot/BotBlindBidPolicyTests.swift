@@ -9,6 +9,29 @@ import XCTest
 @testable import Jocker
 
 final class BotBlindBidPolicyTests: XCTestCase {
+    func testSearchDistinguishesWaitFromBlindZeroAndEnforcesDealerRestriction() throws {
+        let state = GameState(playerCount: 4)
+        state.startGame(initialDealerIndex: 3)
+        state.restore(players: state.players, block: .fourth, round: 3, dealer: 3, currentPlayer: 0, phase: .bidding)
+        let scores = ScoreManager(playerCount: 4)
+        for _ in 0..<3 {
+            scores.recordRoundResults([0, 1, 2, 6].map { RoundResult(cardsInRound: 9, bid: $0, tricksTaken: $0, isBlind: false) })
+        }
+        var tuning = BotTuning.live(difficulty: .hard)
+        tuning.blindSearchSeed = 20
+        let service = BotBiddingService(tuning: tuning)
+        func choices(_ flags: [Bool]) -> [BotBlindBidSearch.Alternative] {
+            var recorded: [BotBlindBidSearch.Alternative] = []
+            _ = service.preDealDecision(for: 3, state: state, scores: scores, bids: [0, 1, 2, 0], blind: flags,
+                record: { _, estimate in recorded = estimate })
+            return recorded
+        }
+        XCTAssertTrue(choices([false, true, true, false]).isEmpty)
+        let options = choices([true, true, true, false])
+        XCTAssertEqual(options.map(\.bid), [nil, 0, 1, 2, 3, 4, 5, 7, 8, 9])
+        XCTAssertEqual(options, choices([true, true, true, false]))
+    }
+
     func testMakePreDealBlindBid_returnsNilForLeaderWithBigAdvantage() {
         let fixture = BotBlindBidPolicyTestFixture()
 
