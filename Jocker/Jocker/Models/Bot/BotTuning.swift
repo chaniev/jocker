@@ -218,12 +218,18 @@ struct BotTuning: Codable, Hashable {
 
     var blindSearchSeed: UInt64?
 
+    /// The blind-bid study used a separate deterministic stream for the same match.
+    static func blindBidSearchSeed(forMatchSeed seed: UInt64) -> UInt64 {
+        seed ^ 0xBC20
+    }
+
     static func live(difficulty: BotDifficulty) -> Self {
         var tuning = Self(difficulty: difficulty)
         if difficulty == .hard {
             tuning.openBidModel = .ridgeV1
             // GameScene replaces the fallback seed with one derived from the persisted match ID.
             tuning.endgameSearchSeed = 19
+            tuning.blindSearchSeed = Self.blindBidSearchSeed(forMatchSeed: 19)
         }
         return tuning
     }

@@ -34,7 +34,7 @@ extension BotTrainingRunner {
         var tunings = table.map(BotTuning.live(difficulty:))
         for player in table.indices {
             if table[player] == .hard { tunings[player].endgameSearchSeed = inner }
-            tunings[player].blindSearchSeed = player == seat && args[0] == "search" ? inner ^ 0xBC20 : nil
+            tunings[player].blindSearchSeed = player == seat && args[0] == "search" ? BotTuning.blindBidSearchSeed(forMatchSeed: inner) : nil
         }
         var positions: [BlindPosition] = []
         let trace = BotSelfPlayEvolutionEngine.BlindTrace(seat: seat) { match, bids, blind, stock, options in

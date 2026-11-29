@@ -4,7 +4,7 @@ import XCTest
 @testable import Jocker
 
 final class GameSceneBlindBidTests: XCTestCase {
-    private let searchSeed: UInt64 = 2_315_508_720_896_246_559
+    private let replayMatchID = UUID(uuidString: "00000000-0000-0000-2022-56E9DF57BF3F")!
 
     // Public ledger and seed from seat zero of the first JCR-020 hard pilot match.
     private func position(round: Int = 0) -> GameScene {
@@ -26,20 +26,24 @@ final class GameSceneBlindBidTests: XCTestCase {
         return scene
     }
 
-    func testDecisionMatchesCLIWithDifferentFutureDecks() {
-        let scene = self.position()
-        var tuning = BotTuning.live(difficulty: .hard)
-        tuning.blindSearchSeed = self.searchSeed
-        let service = BotBiddingService(tuning: tuning)
-        for _ in 0..<2 {
-            let bid = service.preDealDecision(for: 0, state: scene.gameState, scores: scene.scoreManager,
+    func testLiveDecisionMatchesCLIAfterRestoreWithDifferentFutureDeck() throws {
+        let original = self.position()
+        let store = try XCTUnwrap(original.environment.sessionStore)
+        original.persistence = GameSessionPersistenceCoordinator(store: store,
+            restored: GameSessionTestFixture.snapshot(matchID: self.replayMatchID))
+        let snapshot = try GameSessionCodec().decode(GameSessionCodec().encode(original.makeSessionSnapshot(revision: 1)))
+        let restored = GameSessionTestFixture.scene()
+        restored.persistence = GameSessionPersistenceCoordinator(store: store, restored: snapshot)
+        try restored.restoreSession(snapshot)
+        restored.deck.restore(cards: Array(restored.deck.cards.reversed()))
+        for scene in [original, restored] {
+            let bid = scene.botBiddingService(for: 0).preDealDecision(for: 0, state: scene.gameState, scores: scene.scoreManager,
                 bids: scene.flow.bids, blind: scene.flow.blindSelections) { stock, alternatives in
                     XCTAssertEqual(stock, 3)
                     XCTAssertEqual(alternatives.map(\.margin),
                                    [-5020, -5120, -4320, -3470, -3490, -4870, -8140, -11600, -12970, -15600, -17050])
             }
             XCTAssertEqual(bid, 4)
-            scene.deck.restore(cards: Array(scene.deck.cards.reversed()))
         }
     }
 
@@ -49,11 +53,12 @@ final class GameSceneBlindBidTests: XCTestCase {
         #else
         var stock = BotTuning.live(difficulty: .hard)
         stock.blindSearchSeed = nil
-        var candidate = stock
-        candidate.blindSearchSeed = self.searchSeed
-        let services = [stock, candidate].map(BotBiddingService.init(tuning:))
+        let baseline = BotBiddingService(tuning: stock)
         for round in [0, 3] {
             let scene = self.position(round: round)
+            scene.persistence = GameSessionPersistenceCoordinator(store: try XCTUnwrap(scene.environment.sessionStore),
+                restored: GameSessionTestFixture.snapshot(matchID: self.replayMatchID))
+            let services = [baseline, scene.botBiddingService(for: 0)]
             var samples = [[UInt64](), [UInt64]()]
             for repetition in 0..<34 {
                 for step in 0..<2 {

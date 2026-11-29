@@ -32,9 +32,9 @@ final class BotBlindBidPolicyTests: XCTestCase {
         XCTAssertEqual(options, choices([true, true, true, false]))
     }
 
-    func testLivePresetKeepsEvaluatedBlindCandidateDisabled() {
+    func testLivePresetEnablesBlindSearchOnlyForHard() {
         for difficulty in [BotDifficulty.easy, .normal, .hard] {
-            XCTAssertNil(GameEnvironment.live.makeBotTuning(difficulty).blindSearchSeed)
+            XCTAssertEqual(GameEnvironment.live.makeBotTuning(difficulty).blindSearchSeed != nil, difficulty == .hard)
         }
     }
 
