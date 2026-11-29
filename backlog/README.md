@@ -127,3 +127,4 @@
 | [TASK-001](done/2026-11-19/TASK-001-instruction-consistency.md) | done | Согласованность инструкций, проверок и каталога; три согласованных этапа |
 | [TASK-002](done/2026-11-19/TASK-002-instruction-structure.md) | done | Оптимизация инструкций, структурного контракта и его проверки |
 | [TASK-003](done/2026-11-28/TASK-003-self-play-selection.md) | done | Сопоставимый отбор кандидатов и проверка обучаемых параметров бота. [Анализ и план](done/2026-11-28/TASK-003-self-play-selection.plan.md) |
+| [JCR-023](done/2026-11-29/JCR-023-task-numbering.md) | done | Общая нумерация продуктовых и технических задач |
