@@ -90,6 +90,20 @@ extension GameScene {
             return
         }
 
+        let request = self.turnObservation(for: playerIndex)
+        guard let turnDecision = self.botTurnService(for: playerIndex).automaticTurnDecision(context: request) else { return }
+
+        let card = turnDecision.card
+        _ = players[playerIndex].hand.removeCard(card, animated: true)
+        playCardOnTable(
+            card,
+            by: playerIndex,
+            jokerPlayStyle: turnDecision.jokerDecision.style,
+            jokerLeadDeclaration: turnDecision.jokerDecision.leadDeclaration
+        )
+    }
+
+    func turnObservation(for playerIndex: Int) -> BotTurnStrategyService.BotTurnDecisionContext {
         let bid = gameState.players.indices.contains(playerIndex)
             ? gameState.players[playerIndex].currentBid
             : nil
@@ -103,33 +117,20 @@ extension GameScene {
         let roundState = matchContext?.round
         let completedTricksInRound = completedTricksInCurrentRound()
 
-        guard let turnDecision = botTurnService(for: playerIndex).automaticTurnDecision(
-            context: .init(
-                handCards: players[playerIndex].hand.cards,
-                trick: .init(trickNode: trickNode),
-                trump: currentTrump,
-                bid: bid,
-                tricksTaken: tricksTaken,
-                cardsInRound: gameState.currentCardsPerPlayer,
-                playerCount: playerCount,
-                isBlind: isBlindRound,
-                matchContext: matchContext,
-                roundState: roundState,
-                actingPlayerIndex: playerIndex,
-                completedTricksInRound: completedTricksInRound,
-                blockHistory: self.scoreManager.currentBlockRoundResults
-            )
-        ) else {
-            return
-        }
-
-        let card = turnDecision.card
-        _ = players[playerIndex].hand.removeCard(card, animated: true)
-        playCardOnTable(
-            card,
-            by: playerIndex,
-            jokerPlayStyle: turnDecision.jokerDecision.style,
-            jokerLeadDeclaration: turnDecision.jokerDecision.leadDeclaration
+        return .init(
+            handCards: players[playerIndex].hand.cards,
+            trick: .init(trickNode: trickNode),
+            trump: currentTrump,
+            bid: bid,
+            tricksTaken: tricksTaken,
+            cardsInRound: gameState.currentCardsPerPlayer,
+            playerCount: playerCount,
+            isBlind: isBlindRound,
+            matchContext: matchContext,
+            roundState: roundState,
+            actingPlayerIndex: playerIndex,
+            completedTricksInRound: completedTricksInRound,
+            blockHistory: self.scoreManager.currentBlockRoundResults
         )
     }
 

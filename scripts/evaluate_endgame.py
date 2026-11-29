@@ -6,6 +6,7 @@ from itertools import product
 import math
 import os
 from pathlib import Path
+import secrets
 import shutil
 from statistics import mean, stdev
 import subprocess
@@ -30,13 +31,20 @@ def register(out, phase, binary, pilot):
         if read(pilot / "protocol.json")["binarySHA256"] != binary_hash:
             raise ValueError("Final runner differs from pilot")
         needed = max(2, math.ceil((2.802 * pilot_summary["hard"]["pairedSD"] / .02) ** 2))
-        count = min(200, max(50, needed))
+        count = min(600, max(200, needed))
     # Earlier JCR-017 registrations draw only 48-bit seeds. Give each phase a
     # disjoint namespace, and put deal and internal sampling seeds in separate ranges.
-    base = 0x1900000000000000 + (0x100000000 if phase == "final" else 0)
+    base = (0x19 if phase == "pilot" else 0x1A) << 56
+    def seeds(namespace):
+        seen = set()
+        while len(seen) < count:
+            seed = base | (namespace << 52) | secrets.randbits(52)
+            if seed not in seen:
+                seen.add(seed)
+                yield seed
     design = dict(version=1, phase=phase, source=subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(), binarySHA256=binary_hash,
-        pairs=[[base + 2*i, base + 2*i + 1] for i in range(count)], targetN=needed, cap=200,
+        pairs=list(zip(seeds(1), seeds(2))), targetN=needed, cap=600,
         tables=["hard", "mixed"], seats=list(range(4)), arms=["stock", "search"], samples=12,
         openBidModel="0102270e86bdb3b9c892db42a2a844ed7dce47ffe201b862219953a936744562",
         dealSchedule=2, bootstrapDraws=20000, bootstrapSeed=190019,
