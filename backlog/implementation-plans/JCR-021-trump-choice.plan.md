@@ -6,7 +6,7 @@
 - requirements: REQ-BOT-005 (implements), REQ-BOT-001 (constrains), REQ-SAVE-001 (constrains)
 - branch: codex/JCR-021-trump-choice
 - readiness: yes
-- dependencies: JCR-017 и JCR-019 поставлены. По [итогам JCR-020](../done/2026-11-29/JCR-020-blind-bid.md#результаты-полных-матчей) для тёмного заказа в контроле сохранена прежняя стратегия
+- dependencies: JCR-017, JCR-019 и [JCR-020](../done/2026-11-29/JCR-020-blind-bid.md#включение) входят в поставляемый hard. В финале обе стороны используют JCR-020 для каждого подходящего hard
 
 ## Цель и границы
 

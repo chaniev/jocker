@@ -444,7 +444,11 @@ class GameScene: SKScene {
         if let service = botBiddingServicesByDifficulty[difficulty] {
             return service
         }
-        let service = environment.makeBotBiddingService(tuning(for: difficulty))
+        var tuning = self.tuning(for: difficulty)
+        if tuning.blindSearchSeed != nil, let seed = self.matchSearchSeed {
+            tuning.blindSearchSeed = BotTuning.blindBidSearchSeed(forMatchSeed: seed)
+        }
+        let service = self.environment.makeBotBiddingService(tuning)
         botBiddingServicesByDifficulty[difficulty] = service
         return service
     }
@@ -465,11 +469,8 @@ class GameScene: SKScene {
             return service
         }
         var tuning = self.tuning(for: difficulty)
-        if tuning.endgameSearchSeed != nil, let id = self.persistence?.matchID {
-            // The independent match seed survives restoration in the existing checkpoint UUID.
-            tuning.endgameSearchSeed = withUnsafeBytes(of: id.uuid) { bytes in
-                bytes.suffix(8).reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
-            }
+        if tuning.endgameSearchSeed != nil, let seed = self.matchSearchSeed {
+            tuning.endgameSearchSeed = seed
         }
         let service = self.environment.makeBotTurnService(tuning)
         botTurnServicesByDifficulty[difficulty] = service
@@ -487,6 +488,13 @@ class GameScene: SKScene {
             playerIndex: playerIndex,
             playerCount: playerCount
         )
+    }
+
+    private var matchSearchSeed: UInt64? {
+        guard let id = self.persistence?.matchID else { return nil }
+        return withUnsafeBytes(of: id.uuid) { bytes in
+            bytes.suffix(8).reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
+        }
     }
 
     private func tuning(for difficulty: BotDifficulty) -> BotTuning {

@@ -38,6 +38,8 @@ extension BotTrainingRunner {
         }
         var tunings = table.map(BotTuning.live(difficulty:))
         for player in table.indices {
+            // JCR-019 predates the blind-bid rollout. Keep its registered control reproducible.
+            tunings[player].blindSearchSeed = nil
             tunings[player].endgameSearchSeed = player == seat && args[0] == "search" ? inner : nil
         }
         var positions: [EndgamePosition] = []
