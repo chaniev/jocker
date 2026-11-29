@@ -1,7 +1,40 @@
+import SpriteKit
+import UIKit
 import XCTest
 @testable import Jocker
 
 final class GameSceneOpenBidLatencyTests: XCTestCase {
+    func testScheduledBiddingPauseOnDisplay() throws {
+        #if DEBUG
+        throw XCTSkip("Display timing is measured in Release")
+        #else
+        let window = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows).first(where: \.isKeyWindow))
+        let view = SKView(frame: CGRect(x: 0, y: 0, width: 64, height: 64))
+        window.addSubview(view)
+        defer { view.removeFromSuperview() }
+        let display = SKScene(size: view.bounds.size)
+        view.presentScene(display)
+        let game = GameSessionTestFixture.scene()
+        game.isSessionPaused = true
+        let delay = BotTuning(difficulty: .hard).timing.biddingStepDelay
+        game.scheduleResume(after: delay)
+        let pause = try XCTUnwrap(game.action(forKey: "sessionContinuation"))
+        let finished = self.expectation(description: "SpriteKit completed the scheduled waits")
+        var start: UInt64 = 0
+        var times = [UInt64]()
+        let cycle = SKAction.sequence([
+            .run { start = DispatchTime.now().uptimeNanoseconds }, pause,
+            .run { times.append(DispatchTime.now().uptimeNanoseconds - start) }
+        ])
+        display.run(.sequence([.repeat(cycle, count: 13), .run { finished.fulfill() }]))
+        self.wait(for: [finished], timeout: 15)
+        guard times.count == 13 else { return XCTFail("Missing display samples") }
+        let ordered = times.dropFirst().sorted()
+        print("OPEN_BID_DISPLAY_WAIT n=\(ordered.count) p50ns=\(ordered[5]) p95ns=\(ordered[11])")
+        #endif
+    }
+
     /// Run this method in Release on the deployment device to qualify an open-bid model.
     func testOpenBidLatencyFromPublicObservationThroughChoice() throws {
         let scene = GameSessionTestFixture.scene()

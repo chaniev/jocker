@@ -25,7 +25,11 @@ struct GameEnvironment {
         makeGameStatisticsStore: { GamePersistenceRepository.shared.statistics },
         makeDealHistoryStore: { DealHistoryStore() },
         makeDealHistoryExportService: { DealHistoryExportService() },
-        makeBotTuning: { BotTuning(difficulty: $0) },
+        makeBotTuning: { difficulty in
+            var tuning = BotTuning(difficulty: difficulty)
+            if difficulty == .hard { tuning.openBidModel = .ridgeV1 }
+            return tuning
+        },
         makeBotBiddingService: { BotBiddingService(tuning: $0) },
         makeBotTrumpSelectionService: { BotTrumpSelectionService(tuning: $0) },
         makeBotTurnService: { GameTurnService(tuning: $0) },

@@ -22,12 +22,18 @@ final class JockerUITests: XCTestCase {
         // Put teardown code here. This method is called after the invocation of each test method in the class.
     }
 
-    func testExample() throws {
-        // UI tests must launch the application that they test.
+    func testMainMenuOpensGameParameters() {
         let app = XCUIApplication()
+        app.launchArguments = ["-uiTestMode", "-sessionTestID", UUID().uuidString]
         app.launch()
-
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
+        XCTAssertTrue(app.buttons["player_count_3_button"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["player_count_4_button"].isHittable)
+        let menu = XCTAttachment(screenshot: app.screenshot())
+        menu.name = "Main menu"
+        menu.lifetime = .keepAlways
+        self.add(menu)
+        app.buttons["game_parameters_button"].tap()
+        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5))
     }
 
     func testLaunchPerformance() throws {

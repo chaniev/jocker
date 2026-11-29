@@ -59,7 +59,7 @@ verification evidence belong in the cards; logs are append-only.
 
 | Location | Responsibility |
 |---|---|
-| `./Jocker/Jocker/App/` | Application lifecycle and dependency setup |
+| `./Jocker/Jocker/App/` | Application and window scene lifecycle, scene manifest and dependency setup |
 | `./Jocker/Jocker/Core/` | Shared primitives |
 | `./Jocker/Jocker/Models/` | Domain/state models grouped into Bot, Cards, Gameplay, History, Joker, Players, Statistics |
 | `./Jocker/Jocker/Scoring/` | Score calculation, premiums and accumulated scores |

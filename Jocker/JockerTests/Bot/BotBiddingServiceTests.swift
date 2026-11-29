@@ -25,11 +25,19 @@ final class BotBiddingServiceTests: XCTestCase {
                 blind: Array(blind.prefix(count)), answered: Array(answered.prefix(count)))
         }
         let full = observation()
+        let estimates = BotOpenBidModel.ridgeV1.scores(for: full, stock: 1)
+        XCTAssertEqual(estimates[0] ?? .nan, 15.992085623194342, accuracy: 1e-8)
+        XCTAssertEqual(estimates[1], 0)
+        XCTAssertEqual(estimates[9] ?? .nan, -555.7769402457104, accuracy: 1e-8)
         for difficulty in [BotDifficulty.easy, .normal, .hard] {
             var tuning = BotTuning(difficulty: difficulty)
             let stock = BotBiddingService(tuning: tuning)
             tuning.openBidModel = .ridgeV1
             let candidate = BotBiddingService(tuning: tuning)
+            let liveTuning = GameEnvironment.live.makeBotTuning(difficulty)
+            XCTAssertEqual(liveTuning.openBidModel, difficulty == .hard ? .ridgeV1 : nil)
+            let live = GameEnvironment.live.makeBotBiddingService(liveTuning)
+            XCTAssertEqual(live.makeBid(observation: full), candidate.makeBid(observation: full))
             if difficulty == .hard {
                 XCTAssertEqual(stock.makeBid(observation: full), 1)
                 XCTAssertEqual(candidate.makeBid(observation: full), 0)
