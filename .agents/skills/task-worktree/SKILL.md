@@ -22,7 +22,6 @@ when resuming (including legacy names); otherwise use the task's ID:
 
 ```text
 codex/JCR-NNN-short-name
-codex/TASK-NNN-short-name
 ```
 
 Default the worktree path to a sibling of the primary repository:

@@ -24,7 +24,7 @@
 - See [harness commands and report contract](docs/AGENTS_SKILLS_HARNESS.md), [XCTest](.agents/skills/xctest-practices/SKILL.md) and [regression packs](.agents/skills/regression-packs/SKILL.md) for execution details.
 
 ## Workspaces and delivery
-- Implement code changes in a dedicated worktree using [task-worktree](.agents/skills/task-worktree/SKILL.md). New branches use codex/JCR-NNN-short-name or codex/TASK-NNN-short-name; preserve a resumed plan's declared branch, including legacy names.
+- Implement code changes in a dedicated worktree using [task-worktree](.agents/skills/task-worktree/SKILL.md). New task branches use `codex/JCR-NNN-short-name` with the task’s shared backlog ID. Preserve a resumed plan's declared branch, including legacy names.
 - Authorized implementation-plan execution ends with verified local integration into main and updated task evidence. Other requests follow their requested deliverable; analysis/planning does not authorize implementation.
 - Push, remote PR creation, CI execution and release publication require authorization covering that action. Local implementation does not imply remote publication.
 - Remove only this task's clean, merged worktree/branch after preserving evidence; keep unfinished work. The worktree skill owns the mechanics.
