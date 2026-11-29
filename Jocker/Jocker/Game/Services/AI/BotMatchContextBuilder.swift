@@ -17,7 +17,7 @@ struct BotMatchContextBuilder {
         playerIndex: Int,
         playerCount: Int
     ) -> BotMatchContext? {
-        guard playerCount > 0 else { return nil }
+        guard playerCount == 4, gameState.playerCount == playerCount else { return nil }
         guard gameState.players.indices.contains(playerIndex) else { return nil }
 
         let totalScores = scoreManager.totalScoresIncludingCurrentBlock

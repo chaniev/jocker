@@ -9,6 +9,16 @@ import XCTest
 @testable import Jocker
 
 final class BotTurnStrategyServiceTests: XCTestCase {
+    func testThreeSeatTableUsesFirstLegalCardWithoutRanking() {
+        let trick = BotTrickNodeBuilder.make()
+        BotTrickNodeBuilder.play(card(.hearts, .queen), into: trick)
+        let hand = [card(.clubs, .seven), card(.hearts, .ace), card(.hearts, .king)]
+        let service = BotTurnStrategyServiceTestFixture()
+        let move = service.makeTurnDecision(handCards: hand, trickNode: trick, trump: .clubs,
+                                            bid: 1, tricksTaken: 0, playerCount: 3)
+        XCTAssertEqual(move?.card, card(.hearts, .ace))
+    }
+
     func testMakeTurnDecision_whenChasingChoosesWeakestWinningCard() {
         let service = BotTurnStrategyServiceTestFixture()
         let trickNode = BotTrickNodeBuilder.make()

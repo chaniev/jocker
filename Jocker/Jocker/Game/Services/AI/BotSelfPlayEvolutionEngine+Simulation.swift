@@ -44,7 +44,8 @@ extension BotSelfPlayEvolutionEngine {
         let state: GameState
         let scores: ScoreManager
 
-        init(playerCount: Int, initialDealer: Int) {
+        init(initialDealer: Int) {
+            let playerCount = SelfPlayEvolutionConfig.TableSize.four.rawValue
             self.state = GameState(playerCount: playerCount)
             self.scores = ScoreManager(playerCount: playerCount)
             self.state.startGame(initialDealerIndex: initialDealer)

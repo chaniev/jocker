@@ -36,7 +36,6 @@ struct BotTrainingRunner {
         var generations = 10
         var gamesPerCandidate = 20
         var roundsPerGame = 8
-        var playerCount = 4
         var cardsMin = 2
         var cardsMax = 9
         var eliteCount = 3
@@ -145,7 +144,7 @@ struct BotTrainingRunner {
             try validateSeedPanels([self.evolutionSeeds, self.selectionSeeds, finalSeeds])
         }
         var expectedTable: [BotDifficulty] {
-            [self.candidate.difficulty] + Array(repeating: self.opponent.difficulty, count: max(0, self.validation.playerCount - 1))
+            [self.candidate.difficulty] + Array(repeating: self.opponent.difficulty, count: self.validation.playerCount.rawValue - 1)
         }
     }
 
@@ -305,7 +304,7 @@ struct BotTrainingRunner {
           --generations <int>
           --games-per-candidate <int>
           --rounds-per-game <int>
-          --player-count <int>
+          --player-count 4
           --cards-min <int>
           --cards-max <int>
           --elite-count <int>
@@ -392,7 +391,6 @@ struct BotTrainingRunner {
             generations: invocation.generations,
             gamesPerCandidate: invocation.gamesPerCandidate,
             roundsPerGame: invocation.roundsPerGame,
-            playerCount: invocation.playerCount,
             cardsPerRoundRange: invocation.cardsPerRoundRange,
             eliteCount: invocation.eliteCount,
             mutationChance: invocation.mutationChance,
@@ -451,7 +449,6 @@ struct BotTrainingRunner {
             generations: 1,
             gamesPerCandidate: invocation.resolvedABValidationGamesPerCandidate,
             roundsPerGame: config.roundsPerGame,
-            playerCount: config.playerCount,
             cardsPerRoundRange: config.cardsPerRoundRange,
             eliteCount: 1,
             mutationChance: 0.0,
@@ -983,11 +980,10 @@ struct BotTrainingRunner {
                     minimum: 1
                 )
             case "--player-count":
-                invocation.playerCount = try parseInt(
-                    try value(after: argument, in: arguments, at: &index),
-                    flag: argument,
-                    minimum: 3
-                )
+                let count = try value(after: argument, in: arguments, at: &index)
+                guard Int(count) == BotTuning.SelfPlayEvolutionConfig.TableSize.four.rawValue else {
+                    throw RunnerError.message("--player-count requires 4 players")
+                }
             case "--cards-min":
                 invocation.cardsMin = try parseInt(
                     try value(after: argument, in: arguments, at: &index),
@@ -1368,7 +1364,7 @@ struct BotTrainingRunner {
             tunedTuning: tunedTuning,
             config: config, measureDecisionCoverage: label == "primary"
         )
-        print("abSeconds=\(fmt(ProcessInfo.processInfo.systemUptime - started)) simulatedGames=\(runs.count * 2 * config.gamesPerCandidate * (config.rotateCandidateAcrossSeats ? config.playerCount : 1))")
+        print("abSeconds=\(fmt(ProcessInfo.processInfo.systemUptime - started)) simulatedGames=\(runs.count * 2 * config.gamesPerCandidate * (config.rotateCandidateAcrossSeats ? config.playerCount.rawValue : 1))")
         for run in runs {
             for (name, count) in run.bVsA.decisionChanges.sorted(by: { $0.key < $1.key }) {
                 print("seed=\(run.seed) decisionChanges.\(name)=\(count.numerator)/\(count.denominator)")
@@ -1752,7 +1748,7 @@ struct BotTrainingRunner {
             tunedTuning: option.tuning,
             config: config
         )
-        print("selectionCandidate=\(option.label) seconds=\(fmt(ProcessInfo.processInfo.systemUptime - started)) simulatedGames=\(runs.count * 2 * config.gamesPerCandidate * (config.rotateCandidateAcrossSeats ? config.playerCount : 1))")
+        print("selectionCandidate=\(option.label) seconds=\(fmt(ProcessInfo.processInfo.systemUptime - started)) simulatedGames=\(runs.count * 2 * config.gamesPerCandidate * (config.rotateCandidateAcrossSeats ? config.playerCount.rawValue : 1))")
         return OutputCandidateSelectionScore(
             option: option,
             primaryFinalFitnessEffectSize: average(

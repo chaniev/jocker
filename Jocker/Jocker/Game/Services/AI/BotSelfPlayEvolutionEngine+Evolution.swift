@@ -66,7 +66,7 @@ extension BotSelfPlayEvolutionEngine {
             )
         }
 
-        let playerCount = min(4, max(3, config.playerCount))
+        let playerCount = config.playerCount.rawValue
         let cardsRange = normalizedCardsPerRoundRange(
             from: config.cardsPerRoundRange,
             playerCount: playerCount
@@ -429,7 +429,7 @@ extension BotSelfPlayEvolutionEngine {
         seed: UInt64,
         progress: ((SelfPlayEvolutionProgress) -> Void)?
     ) -> SelfPlayEvolutionResult {
-        let playerCount = min(4, max(3, config.playerCount))
+        let playerCount = config.playerCount.rawValue
         let cardsRange = normalizedCardsPerRoundRange(
             from: config.cardsPerRoundRange,
             playerCount: playerCount
@@ -774,7 +774,7 @@ extension BotSelfPlayEvolutionEngine {
         seed: UInt64 = 0x5EED,
         measureDecisionCoverage: Bool = false
     ) -> SelfPlayHeadToHeadValidationResult {
-        let playerCount = min(4, max(3, config.playerCount))
+        let playerCount = config.playerCount.rawValue
         let cardsRange = normalizedCardsPerRoundRange(
             from: config.cardsPerRoundRange,
             playerCount: playerCount

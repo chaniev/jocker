@@ -56,7 +56,9 @@ final class BotBlindBidPolicyTests: XCTestCase {
                 let bid = BotBiddingService(tuning: optedIn).preDealDecision(for: 0, state: state, scores: scores,
                     bids: bids, blind: blind, record: { _, _ in searched = true })
                 XCTAssertEqual(searched, difficulty == .hard && mode == .freeForAll && count == 4)
-                if !searched {
+                if count == 3 {
+                    XCTAssertNil(bid)
+                } else if !searched {
                     XCTAssertEqual(bid, BotBiddingService(tuning: stock).preDealDecision(for: 0, state: state,
                         scores: scores, bids: bids, blind: blind))
                 }

@@ -9,6 +9,12 @@ import XCTest
 @testable import Jocker
 
 final class BotMatchContextBuilderTests: XCTestCase {
+    func testThreeSeatTableHasNoStrategicMatchContext() {
+        let state = BotMatchContextBuilderTestFixture.makeGameState(playerCount: 3)
+        XCTAssertNil(BotMatchContextBuilder.build(gameState: state, scoreManager: ScoreManager(playerCount: 3),
+                                                  playerIndex: 0, playerCount: 3))
+    }
+
     /// Тестирует создание контекста с невалидными параметрами игрока.
     /// Проверяет:
     /// - playerIndex = -1 возвращает nil

@@ -54,12 +54,13 @@ final class BotBiddingService {
         forbiddenBid: Int?,
         matchContext: BotMatchContext? = nil
     ) -> Int {
-        bidSelectionService.makeBid(
+        let tableContext = matchContext?.playerCount == 4 ? matchContext : nil
+        return self.bidSelectionService.makeBid(
             hand: hand,
             cardsInRound: cardsInRound,
             trump: trump,
             forbiddenBid: forbiddenBid,
-            matchContext: matchContext
+            matchContext: tableContext
         )
     }
 
@@ -99,7 +100,8 @@ final class BotBiddingService {
         totalScores: [Int],
         matchContext: BotMatchContext? = nil
     ) -> Int? {
-        blindBidPolicy.makePreDealBlindBid(
+        guard totalScores.count == 4 else { return nil }
+        return self.blindBidPolicy.makePreDealBlindBid(
             playerIndex: playerIndex,
             dealerIndex: dealerIndex,
             cardsInRound: cardsInRound,

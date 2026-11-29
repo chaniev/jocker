@@ -132,6 +132,10 @@ final class BotTurnStrategyService {
     ) -> (card: Card, jokerDecision: JokerPlayDecision)? {
         guard let resolvedContext = resolveDecisionContext(context) else { return nil }
 
+        if let playerCount = context.playerCount ?? context.matchContext?.playerCount, playerCount != 4 {
+            return self.firstLegalMove(in: resolvedContext)
+        }
+
         let search = (context.handCards.count <= 3 && context.matchContext?.gameMode == .freeForAll
                       && context.matchContext?.playerCount == 4) ? self.endgameSearch : nil
         let moves = search?.actions(hand: context.handCards, trick: context.trick.playedCards, trump: context.trump) ?? []
@@ -164,7 +168,10 @@ final class BotTurnStrategyService {
             return bestMove
         }
 
-        // Safety fallback: значение должно быть найдено всегда, но оставляем защиту.
+        return self.firstLegalMove(in: resolvedContext)
+    }
+
+    private func firstLegalMove(in resolvedContext: ResolvedDecisionContext) -> (card: Card, jokerDecision: JokerPlayDecision) {
         let fallbackCard = resolvedContext.legalCards[0]
         let fallbackDecision = fallbackCard.isJoker
             ? cardHeuristics.candidateDecisions(

@@ -10,6 +10,11 @@ import Foundation
 extension BotSelfPlayEvolutionEngine {
     /// Конфигурация эволюции параметров бота через self-play.
     struct SelfPlayEvolutionConfig: Codable {
+        // The numeric representation also validates the table size of frozen snapshots.
+        enum TableSize: Int, Codable {
+            case four = 4
+        }
+
         enum RunMode: String, Codable {
             case evolution
             case baselineOnly
@@ -40,7 +45,7 @@ extension BotSelfPlayEvolutionEngine {
         let generations: Int
         /// Используется только в legacy-режиме (`useFullMatchRules = false`).
         let roundsPerGame: Int
-        let playerCount: Int
+        let playerCount: TableSize
         /// Используется только в legacy-режиме (`useFullMatchRules = false`).
         let cardsPerRoundRange: ClosedRange<Int>
         let eliteCount: Int
@@ -146,7 +151,6 @@ extension BotSelfPlayEvolutionEngine {
             generations: Int = 10,
             gamesPerCandidate: Int = 32,
             roundsPerGame: Int = 8,
-            playerCount: Int = 4,
             cardsPerRoundRange: ClosedRange<Int> = 3...9,
             eliteCount: Int = 2,
             mutationChance: Double = 0.35,
@@ -212,7 +216,7 @@ extension BotSelfPlayEvolutionEngine {
             self.generations = max(1, generations)
             self.gamesPerCandidate = max(1, gamesPerCandidate)
             self.roundsPerGame = max(1, roundsPerGame)
-            self.playerCount = min(4, max(3, playerCount))
+            self.playerCount = .four
             self.cardsPerRoundRange = normalizedLowerBound...normalizedUpperBound
             self.eliteCount = max(1, eliteCount)
             self.mutationChance = SelfPlayEvolutionConfig.clamp(

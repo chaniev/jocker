@@ -16,6 +16,7 @@ extension BotSelfPlayEvolutionEngine {
     static func makeSeatServices(
         for tuningsBySeat: [BotTuning]
     ) -> SeatServiceBundle {
+        precondition(tuningsBySeat.count == SelfPlayEvolutionConfig.TableSize.four.rawValue)
         return SeatServiceBundle(
             turnServices: tuningsBySeat.map { BotTurnStrategyService(tuning: $0) },
             biddingServices: tuningsBySeat.map { BotBiddingService(tuning: $0) },
@@ -90,7 +91,7 @@ extension BotSelfPlayEvolutionEngine {
         let blockDeals = GameConstants.allBlockDeals(playerCount: playerCount)
 
         var metrics = SimulationMetricsAccumulator(playerCount: playerCount)
-        var match = SimulationMatch(playerCount: playerCount, initialDealer: Int.random(in: 0..<playerCount, using: &rng))
+        var match = SimulationMatch(initialDealer: Int.random(in: 0..<playerCount, using: &rng))
 
         match.trumpTrace = trumpTrace
         match.blindTrace = blindTrace

@@ -103,7 +103,7 @@ extension BotSelfPlayEvolutionEngine {
                                   from original: SimulationMatch, futureSeed: UInt64) -> (margin: Double, tricks: Int) {
             let context = observation.context
             let seat = context.playerIndex
-            let match = SimulationMatch(playerCount: context.playerCount, initialDealer: context.dealerIndex)
+            let match = SimulationMatch(initialDealer: context.dealerIndex)
             // The simulated state and score ledger contain only public history at bid time.
             match.state.restore(players: original.state.players, block: context.block, round: context.roundIndexInBlock,
                 dealer: context.dealerIndex, currentPlayer: original.state.currentPlayer, phase: original.state.phase)

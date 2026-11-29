@@ -81,7 +81,7 @@ bash "$train_script" \
   --seed 20260307 \
   --games-per-candidate 1 \
   --rounds-per-game 2 \
-  --player-count 3 \
+  --player-count 4 \
   --cards-min 1 \
   --cards-max 2 \
   --show-progress false \
@@ -110,7 +110,7 @@ bash "$train_script" \
   --generations 1 \
   --games-per-candidate 1 \
   --rounds-per-game 2 \
-  --player-count 3 \
+  --player-count 4 \
   --cards-min 1 \
   --cards-max 2 \
   --elite-count 1 \
@@ -145,7 +145,7 @@ bash "$train_script" \
   --generations 1 \
   --games-per-candidate 1 \
   --rounds-per-game 2 \
-  --player-count 3 \
+  --player-count 4 \
   --cards-min 1 \
   --cards-max 2 \
   --elite-count 1 \
