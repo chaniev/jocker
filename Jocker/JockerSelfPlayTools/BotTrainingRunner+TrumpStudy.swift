@@ -23,7 +23,10 @@ extension BotTrainingRunner {
         }
         var tunings = table.map(BotTuning.live(difficulty:))
         for player in table.indices {
-            if table[player] == .hard { tunings[player].endgameSearchSeed = inner }
+            if table[player] == .hard {
+                tunings[player].endgameSearchSeed = inner
+                tunings[player].blindSearchSeed = BotTuning.blindBidSearchSeed(forMatchSeed: inner)
+            }
             tunings[player].trumpSearchSeed = player == seat && args[0] == "search" ? inner ^ 0xBC21 : nil
         }
         var positions: [TrumpPosition] = []
