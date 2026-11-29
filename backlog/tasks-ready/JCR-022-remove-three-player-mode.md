@@ -2,6 +2,7 @@
 
 - Статус: tasks-ready
 - Создано: 2026-11-29
+- План: [готов к реализации](../implementation-plans/JCR-022-remove-three-player-mode.plan.md).
 - Источник: [заметка владельца от 29 ноября](../processed/2026-11-29.md).
 
 ## Requirements
