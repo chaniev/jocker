@@ -24,7 +24,7 @@
 | [JCR-014](needs-clarification/JCR-014-player-pilot.md) | P1 | needs-clarification | Пилот с игроками и проверка повторной ценности | Подготовить сейчас, провести после готовности сборки |
 | [JCR-015](needs-clarification/JCR-015-monetization-validation.md) | P3 | needs-clarification | Проверка модели монетизации после подтверждения интереса | После подтверждения повторного использования |
 | [JCR-016](needs-clarification/JCR-016-ios-17-compatibility.md) | Не определён | needs-clarification | Поддержка iOS 17 и уточнение минимальной версии | Уточнение совместимости |
-| [JCR-017](done/2026-11-28/JCR-017-open-bid-bot.md) | — | done | Обучаемый открытый заказ для hard в индивидуальной игре вчетвером | [Результаты проверки учителя](done/2026-11-28/JCR-017-open-bid-bot.plan.md) |
+| [JCR-017](done/2026-11-28/JCR-017-open-bid-bot.md) | — | done | Обучаемый открытый заказ для hard в индивидуальной игре вчетвером | [Результаты на 200 наборах](done/2026-11-28/JCR-017-open-bid-bot.md#повторное-испытание-на-200-наборах) |
 | [JCR-018](needs-clarification/JCR-018-language-model-bot.md) | — | needs-clarification | Усиление игрового бота с помощью языковой модели | [План](implementation-plans/JCR-018-language-model-bot.plan.md) |
 
 Для JCR-001 выполнен [план реализации](done/2026-11-18/JCR-001-save-and-resume.plan.md).
