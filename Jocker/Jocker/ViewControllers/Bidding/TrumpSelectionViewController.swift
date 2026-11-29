@@ -89,8 +89,7 @@ final class TrumpSelectionViewController: UIViewController {
                 title: "\(suit.rawValue) \(suit.name)",
                 isPrimary: true
             ) { [weak self] in
-                self?.onSelect(suit)
-                self?.dismiss(animated: true)
+                self?.selectTrump(suit)
             }
         }
 
@@ -106,8 +105,7 @@ final class TrumpSelectionViewController: UIViewController {
             title: "Без козыря",
             isPrimary: false
         ) { [weak self] in
-            self?.onSelect(nil)
-            self?.dismiss(animated: true)
+            self?.selectTrump(nil)
         }
         containerView.addSubview(noTrumpButton)
 
@@ -138,6 +136,13 @@ final class TrumpSelectionViewController: UIViewController {
             noTrumpButton.heightAnchor.constraint(equalToConstant: LayoutMetrics.buttonHeight),
             noTrumpButton.bottomAnchor.constraint(equalTo: containerView.bottomAnchor, constant: -20)
         ])
+    }
+
+    private func selectTrump(_ suit: Suit?) {
+        self.view.isUserInteractionEnabled = false
+        self.dismiss(animated: false) { [onSelect] in
+            onSelect(suit)
+        }
     }
 
     private func makeSuitButton(

@@ -109,15 +109,28 @@ extension GameScene {
             self.currentTrump = trump
             self.trumpIndicator.setTrumpSuit(trump, animated: true)
             self.dealHistoryStore.setTrump(trump, blockIndex: self.gameState.currentBlock.rawValue - 1, roundIndex: self.gameState.currentRoundInBlock)
-            for index in self.players.indices {
-                let cards = self.flow.remainingHands[index].compactMap { try? $0.restore() }
-                self.players[index].hand.addCards(cards, animated: false)
-                self.players[index].hand.sortCardsStandard(animated: true)
-            }
+            let dealAnimation = self.revealRemainingHands()
             self.flow.remainingHands = []
             self.clearPrimaryInteractionFlow(.trumpSelection)
-            self.startBiddingFlowIfNeeded()
+            self.startBiddingFlowIfNeeded(after: dealAnimation)
         }
+    }
+
+    private func revealRemainingHands() -> SKAction {
+        // Commit complete hands before checkpointing. Only the reveal is interruptible.
+        let hands = self.players.enumerated().map { index, player -> SKAction in
+            let cards = self.flow.remainingHands[index].compactMap { try? $0.restore() }
+            player.hand.addCards(cards, animated: false)
+            var steps: [SKAction] = []
+            for node in player.hand.cardNodes.suffix(cards.count) {
+                node.isHidden = true
+                steps.append(.run { node.isHidden = false })
+                steps.append(.wait(forDuration: 0.1))
+            }
+            player.hand.sortCardsStandard(animated: true)
+            return .sequence(steps)
+        }
+        return .group(hands)
     }
 
     private func displayDealtHands(_ hands: [[Card]]) {

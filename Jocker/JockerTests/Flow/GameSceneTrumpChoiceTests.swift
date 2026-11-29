@@ -1,3 +1,4 @@
+import SpriteKit
 import XCTest
 @testable import Jocker
 
@@ -86,6 +87,97 @@ final class GameSceneTrumpChoiceTests: XCTestCase {
                 }
             }
         }
+    }
+
+    @MainActor
+    func testHumanTrumpChoiceLeadsToBidWithAllNineCards() throws {
+        try self.checkHumanTrumpChoice(block: .second, suit: .hearts)
+        try self.checkHumanTrumpChoice(block: .fourth, suit: nil)
+    }
+
+    @MainActor
+    func testHumanBlindBidderChoosesTrumpAndSkipsOpenBid() throws {
+        try self.checkHumanTrumpChoice(block: .fourth, suit: .clubs, blindBid: 2)
+    }
+
+    @MainActor
+    private func checkHumanTrumpChoice(block: GameBlock, suit: Suit?, blindBid: Int? = nil) throws {
+        let windowScene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: windowScene)
+        let presenter = UIViewController()
+        let table = SKView(frame: window.bounds)
+        presenter.view = table
+        window.rootViewController = presenter
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        var environment = GameEnvironment.live
+        environment.sessionStore = nil
+        var snapshot = try self.snapshot(block: block)
+        snapshot.controls = ["human", "bot", "bot", "bot"]
+        snapshot.flow.bids[0] = blindBid ?? 0
+        snapshot.flow.blindSelections[0] = blindBid != nil
+        snapshot.flow.answered = snapshot.flow.blindSelections
+        let scene = GameScene(size: table.bounds.size, inputConfiguration: snapshot.configuration, environment: environment)
+        scene.resumeSnapshot = snapshot
+        table.presentScene(scene)
+        scene.resumeSessionFlow()
+        let trump = try XCTUnwrap(presenter.presentedViewController as? TrumpSelectionViewController)
+        let visible = self.expectation(for: NSPredicate { _, _ in
+            trump.view.window === window && !trump.isBeingPresented
+        }, evaluatedWith: nil)
+        self.wait(for: [visible], timeout: 4)
+        XCTAssertEqual(scene.players.map { $0.hand.cards.count }, [3, 3, 3, 3])
+        let title = suit.map { "\($0.rawValue) \($0.name)" } ?? "Без козыря"
+        let button = try XCTUnwrap(self.button(titled: title, in: trump.view))
+        scene.isPaused = true
+        button.sendActions(for: .touchUpInside)
+        let dealt = self.expectation(for: NSPredicate { _, _ in
+            presenter.presentedViewController == nil && scene.flow.stage == .bidding
+        }, evaluatedWith: nil)
+        self.wait(for: [dealt], timeout: 4)
+        let saved = scene.makeSessionSnapshot(revision: 2)
+        try saved.validate()
+        XCTAssertEqual(saved.hands.map(\.count), [9, 9, 9, 9])
+        XCTAssertEqual(scene.currentTrump, suit)
+        XCTAssertTrue(scene.players.allSatisfy { player in player.hand.cardNodes.contains(where: \.isHidden) })
+        scene.isPaused = false
+
+        if let blindBid {
+            let playing = self.expectation(for: NSPredicate { _, _ in scene.flow.stage == .playing }, evaluatedWith: nil)
+            self.wait(for: [playing], timeout: 8)
+            XCTAssertNil(presenter.presentedViewController)
+            XCTAssertEqual(scene.gameState.players[0].currentBid, blindBid)
+            XCTAssertTrue(scene.gameState.players[0].isBidLockedBeforeDeal)
+            return
+        }
+
+        let bidding = self.expectation(for: NSPredicate { _, _ in
+            guard let bid = presenter.presentedViewController as? BidSelectionViewController else { return false }
+            return bid.view.window === window && !bid.isBeingPresented
+        }, evaluatedWith: nil)
+        self.wait(for: [bidding], timeout: 4)
+        XCTAssertTrue(scene.players.allSatisfy { player in
+            player.hand.cardNodes.filter { !$0.isHidden }.count == 9
+        })
+        XCTAssertEqual(scene.flow.order.first, 0)
+        let bid = try XCTUnwrap(presenter.presentedViewController as? BidSelectionViewController)
+        let nine = try XCTUnwrap(self.button(titled: "9", in: bid.view))
+        nine.sendActions(for: .touchUpInside)
+        XCTAssertEqual(scene.flow.bids[0], 9)
+        let closed = self.expectation(for: NSPredicate { _, _ in
+            presenter.presentedViewController == nil
+        }, evaluatedWith: nil)
+        self.wait(for: [closed], timeout: 4)
+    }
+
+    @MainActor
+    private func button(titled title: String, in view: UIView) -> UIButton? {
+        if let button = view as? UIButton, button.currentTitle == title { return button }
+        for child in view.subviews {
+            if let button = self.button(titled: title, in: child) { return button }
+        }
+        return nil
     }
 
     func testTrumpReleaseTiming() throws {
