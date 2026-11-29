@@ -122,8 +122,10 @@ def main():
         parser.error("A completed --pilot is required")
     out = args.out.resolve()
     (out / "matches").mkdir(parents=True, exist_ok=True)
-    binary = Path(subprocess.check_output([sys.executable, "scripts/training_runner_cache.py", "--root", ROOT],
-                                           cwd=ROOT, text=True).strip())
+    binary = out / "runner"
+    if not (out / "protocol.json").exists():
+        binary = Path(subprocess.check_output([sys.executable, "scripts/training_runner_cache.py", "--root", ROOT],
+                                               cwd=ROOT, text=True).strip())
     design = register(out, args.phase, binary, args.pilot)
     if sha256((out / "runner").read_bytes()).hexdigest() != design["binarySHA256"]:
         raise ValueError("Frozen binary checksum mismatch")

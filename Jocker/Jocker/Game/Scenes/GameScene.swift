@@ -464,7 +464,14 @@ class GameScene: SKScene {
         if let service = botTurnServicesByDifficulty[difficulty] {
             return service
         }
-        let service = environment.makeBotTurnService(tuning(for: difficulty))
+        var tuning = self.tuning(for: difficulty)
+        if tuning.endgameSearchSeed != nil, let id = self.persistence?.matchID {
+            // The independent match seed survives restoration in the existing checkpoint UUID.
+            tuning.endgameSearchSeed = withUnsafeBytes(of: id.uuid) { bytes in
+                bytes.suffix(8).reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
+            }
+        }
+        let service = self.environment.makeBotTurnService(tuning)
         botTurnServicesByDifficulty[difficulty] = service
         return service
     }
