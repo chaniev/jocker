@@ -210,9 +210,11 @@ struct BotTuning: Codable, Hashable {
         var trickResolutionDelay: TimeInterval
     }
 
+    /// Отсутствует в сохранённых настройках штатного бота.
+    var openBidModel: BotOpenBidModel?
+
     /// Выбранный уровень пресета.
     /// Пример: `.hard` применяет более агрессивные коэффициенты и быстрые тайминги.
-    var openBidModel: BotOpenBidModel?
     let difficulty: BotDifficulty
     /// Коэффициенты логики выбора карты и розыгрыша джокера на ход.
     /// Пример: настройка этого блока меняет поведение внутри взятки.

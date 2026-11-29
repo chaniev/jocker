@@ -146,6 +146,7 @@
 		D1A000062F7000010037CA75 /* GameScene+PlayingFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A000052F7000010037CA75 /* GameScene+PlayingFlow.swift */; };
 		D1A000082F7000010037CA75 /* GameScene+ModalFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A000072F7000010037CA75 /* GameScene+ModalFlow.swift */; };
 		D2B100022F7300010037CA75 /* GameScenePlayingFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2B100012F7300010037CA75 /* GameScenePlayingFlowTests.swift */; };
+		91EE789B3AEC326D1A9BB473 /* GameSceneOpenBidLatencyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C781E80958EE40665E74B28 /* GameSceneOpenBidLatencyTests.swift */; };
 		D3A000012F7600010037CA75 /* Suit.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3A000112F7600010037CA75 /* Suit.swift */; };
 		D3A000022F7600010037CA75 /* CardColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3A000122F7600010037CA75 /* CardColor.swift */; };
 		D3A000032F7600010037CA75 /* Rank.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3A000132F7600010037CA75 /* Rank.swift */; };
@@ -458,6 +459,7 @@
 		D1A000052F7000010037CA75 /* GameScene+PlayingFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameScene+PlayingFlow.swift"; sourceTree = "<group>"; };
 		D1A000072F7000010037CA75 /* GameScene+ModalFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GameScene+ModalFlow.swift"; sourceTree = "<group>"; };
 		D2B100012F7300010037CA75 /* GameScenePlayingFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameScenePlayingFlowTests.swift; sourceTree = "<group>"; };
+		6C781E80958EE40665E74B28 /* GameSceneOpenBidLatencyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSceneOpenBidLatencyTests.swift; sourceTree = "<group>"; };
 		D3A000112F7600010037CA75 /* Suit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Suit.swift; sourceTree = "<group>"; };
 		D3A000122F7600010037CA75 /* CardColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardColor.swift; sourceTree = "<group>"; };
 		D3A000132F7600010037CA75 /* Rank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rank.swift; sourceTree = "<group>"; };
@@ -1036,6 +1038,7 @@
 				D4C700042F8006010037CA75 /* GameSceneInteractionStateTests.swift */,
 				D4C900042F8008010037CA75 /* GameSceneInteractionTransitionPolicyTests.swift */,
 				D2B100012F7300010037CA75 /* GameScenePlayingFlowTests.swift */,
+				6C781E80958EE40665E74B28 /* GameSceneOpenBidLatencyTests.swift */,
 				DD1000012F3E00010037CA75 /* GameStateTests.swift */,
 				B8846B412026111500000001 /* GameTurnServiceTests.swift */,
 			);
@@ -1626,6 +1629,7 @@
 				D4C700032F8006010037CA75 /* GameSceneInteractionStateTests.swift in Sources */,
 				D4C900032F8008010037CA75 /* GameSceneInteractionTransitionPolicyTests.swift in Sources */,
 				D2B100022F7300010037CA75 /* GameScenePlayingFlowTests.swift in Sources */,
+				91EE789B3AEC326D1A9BB473 /* GameSceneOpenBidLatencyTests.swift in Sources */,
 				E10000052F7400010037CA75 /* GameFinalPlayerSummaryTests.swift in Sources */,
 				C810100C2FE100010037CA75 /* GameStatisticsPresentationProviderTests.swift in Sources */,
 				B20000422F7900030037CA75 /* GameStatisticsTableViewTests.swift in Sources */,

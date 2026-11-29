@@ -5,10 +5,76 @@
 //  Created by Codex on 15.02.2026.
 //
 
+import CryptoKit
 import XCTest
 @testable import Jocker
 
 final class BotBiddingServiceTests: XCTestCase {
+    func testFrozenStudentOnlyChangesPendingHardIndividualOpenBidsWithFullInput() {
+        let hand: [Card] = [.regular(suit: .diamonds, rank: .six), .regular(suit: .diamonds, rank: .seven),
+            .regular(suit: .hearts, rank: .seven), .regular(suit: .spades, rank: .eight),
+            .regular(suit: .spades, rank: .ten), .regular(suit: .spades, rank: .jack),
+            .regular(suit: .spades, rank: .king), .regular(suit: .clubs, rank: .eight), .regular(suit: .clubs, rank: .ace)]
+        func observation(_ count: Int = 4, mode: GameMode = .freeForAll, blind: [Bool] = Array(repeating: false, count: 4),
+                         answered: [Bool] = [false, false, false, true]) -> BotOpenBidObservation {
+            let context = BotMatchContext(block: .second, roundIndexInBlock: 2, totalRoundsInBlock: 4, gameMode: mode,
+                totalScores: Array([520, 810, 310, 510].prefix(count)), playerIndex: 0, dealerIndex: 2, playerCount: count,
+                premium: .init(completedRoundsInBlock: 2, remainingRoundsInBlock: 2, isPremiumCandidateSoFar: false,
+                               isZeroPremiumRelevantInBlock: false, isZeroPremiumCandidateSoFar: false))
+            return BotOpenBidObservation(hand: hand, trump: .diamonds, context: context, bids: Array([0, 0, 0, 2].prefix(count)),
+                blind: Array(blind.prefix(count)), answered: Array(answered.prefix(count)))
+        }
+        let full = observation()
+        for difficulty in [BotDifficulty.easy, .normal, .hard] {
+            var tuning = BotTuning(difficulty: difficulty)
+            let stock = BotBiddingService(tuning: tuning)
+            tuning.openBidModel = .ridgeV1
+            let candidate = BotBiddingService(tuning: tuning)
+            if difficulty == .hard {
+                XCTAssertEqual(stock.makeBid(observation: full), 1)
+                XCTAssertEqual(candidate.makeBid(observation: full), 0)
+            } else {
+                XCTAssertEqual(candidate.makeBid(observation: full), stock.makeBid(observation: full))
+            }
+            for excluded in [observation(3), observation(mode: .pairs), observation(answered: []),
+                             observation(answered: [true, false, false, true]), observation(blind: [true, false, false, false])] {
+                XCTAssertEqual(stock.makeBid(observation: excluded), candidate.makeBid(observation: excluded))
+            }
+            XCTAssertEqual(candidate.makeBid(hand: hand, cardsInRound: 9, trump: .diamonds, forbiddenBid: nil,
+                matchContext: full.context), stock.makeBid(observation: full))
+        }
+    }
+
+    func testStudentTieBreakPrefersStockThenLowestTiedLegalBid() {
+        let scores = [4: 9.0, 2: 9.0 - 0.5e-9, 1: 9.0 - 2e-9]
+        XCTAssertEqual(BotOpenBidModel.best(scores, stock: 4), 4)
+        XCTAssertEqual(BotOpenBidModel.best(scores, stock: 1), 2)
+    }
+
+    func testFrozenWeightsMatchSnapshotDigest() {
+        var bytes = Data()
+        for weight in BotOpenBidModel.weights {
+            var bits = weight.bitPattern.littleEndian
+            withUnsafeBytes(of: &bits) { bytes.append(contentsOf: $0) }
+        }
+        XCTAssertEqual(bytes.count, 856)
+        let checksum = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        XCTAssertEqual(checksum, BotOpenBidModel.weightsSHA256)
+    }
+
+    func testLegacyTuningAndFrozenStudentRoundTrip() throws {
+        let stock = BotTuning(difficulty: .hard)
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+        let legacy = try encoder.encode(stock)
+        let fields = try XCTUnwrap(JSONSerialization.jsonObject(with: legacy) as? [String: Any])
+        XCTAssertNil(fields["openBidModel"])
+        XCTAssertNil(try decoder.decode(BotTuning.self, from: legacy).openBidModel)
+        var candidate = stock
+        candidate.openBidModel = .ridgeV1
+        XCTAssertEqual(try decoder.decode(BotTuning.self, from: encoder.encode(candidate)), candidate)
+    }
+
     func testObservationMasksPendingValuesInBothSources() throws {
         let state = GameState(playerCount: 4)
         state.startGame(initialDealerIndex: 3)

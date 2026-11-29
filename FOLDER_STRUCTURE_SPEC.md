@@ -66,7 +66,7 @@ verification evidence belong in the cards; logs are append-only.
 | `./Jocker/Jocker/Game/Scenes/` | SpriteKit scene lifecycle, interaction, rendering and flow extensions |
 | `./Jocker/Jocker/Game/Nodes/` | SpriteKit presentation nodes |
 | `./Jocker/Jocker/Game/Coordinator/` | Game orchestration, presentation and persistence coordination |
-| `./Jocker/Jocker/Game/Services/AI/` | Bot services and the explicit training-only exceptions above |
+| `./Jocker/Jocker/Game/Services/AI/` | Bot services, including the open-bid observation and frozen Swift model shared with self-play, and the explicit training-only exceptions above |
 | `./Jocker/Jocker/Game/Services/Flow/` | Round/turn orchestration and animation services |
 | `./Jocker/Jocker/Game/Services/History/` | Deal capture and export |
 | `./Jocker/Jocker/Game/Services/Persistence/` | Session store, codec, repository and persistence errors |

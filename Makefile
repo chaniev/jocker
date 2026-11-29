@@ -10,7 +10,7 @@ SHELL := /bin/bash
 	joker-pack joker-pack-all joker-pack-list joker-pack-dry \
 	stage4-phase-pack stage4-phase-pack-list stage4-phase-pack-dry \
 	stage6b-pack stage6b-pack-all stage6b-pack-list stage6b-pack-dry \
-	bot-open-bid-study bot-open-bid-student bot-baseline bot-baseline-smoke bot-baseline-list bot-baseline-dry \
+	bot-open-bid-study bot-open-bid-student bot-open-bid-final bot-baseline bot-baseline-smoke bot-baseline-list bot-baseline-dry \
 	bot-compare bot-compare-medium bot-compare-smoke bot-compare-list bot-compare-dry
 
 TRAIN_SCRIPT := ./scripts/train_bot_tuning.sh
@@ -103,6 +103,12 @@ OPEN_BID_STUDENT_PHASE ?= all
 
 bot-open-bid-student:
 	python3 scripts/train_open_bid_student.py "$(OPEN_BID_STUDENT_PHASE)" --study "$(OPEN_BID_TEACHER_STUDY)" --runner "$(OPEN_BID_TEACHER_RUNNER)" --output "$(OPEN_BID_STUDENT_OUTPUT)" --workers "$(OPEN_BID_WORKERS)"
+
+OPEN_BID_FINAL_RUNNER ?= $(shell python3 scripts/training_runner_cache.py)
+OPEN_BID_FINAL_OUTPUT ?= .derivedData/open-bid-final/$(shell date +%Y%m%d-%H%M%S)
+
+bot-open-bid-final:
+	python3 scripts/evaluate_open_bid_student.py --out "$(OPEN_BID_FINAL_OUTPUT)" --study "$(OPEN_BID_TEACHER_STUDY)" --training "$(OPEN_BID_STUDENT_OUTPUT)" --runner "$(OPEN_BID_FINAL_RUNNER)" --workers "$(OPEN_BID_WORKERS)"
 
 bot-baseline:
 	@$(BOT_BASELINE_SCRIPT)
