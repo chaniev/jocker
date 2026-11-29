@@ -21,6 +21,8 @@ extension BotSelfPlayEvolutionEngine {
     typealias OpenBidDecision = (BotOpenBidObservation, Int, SimulationMatch) -> Int
 
     struct SimulationMatch {
+        var timedBidSeat: Int?
+        var recordBidTime: ((Int, UInt64) -> Void)?
         var openBidDecision: OpenBidDecision?
 
         let state: GameState

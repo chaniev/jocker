@@ -162,6 +162,7 @@ extension BotSelfPlayEvolutionEngine {
                 playerCount: playerCount
             )
 
+            let start = match?.timedBidSeat == player ? DispatchTime.now().uptimeNanoseconds : nil
             let observation = match?.context(for: player).map {
                 BotOpenBidObservation(hand: hands[player], trump: trump, context: $0, bids: bids,
                                       blind: resolvedBlindSelections, answered: answered)
@@ -177,6 +178,9 @@ extension BotSelfPlayEvolutionEngine {
                 candidateBid = choose(observation, baseline, match)
             } else {
                 candidateBid = baseline
+            }
+            if let start {
+                match?.recordBidTime?(cardsInRound, DispatchTime.now().uptimeNanoseconds - start)
             }
             answered[player] = true
             coverage?.compare(player: player, action: "bid", groups: ["openBid"]) {

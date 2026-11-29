@@ -80,7 +80,8 @@ extension BotSelfPlayEvolutionEngine {
     static func simulateFullMatch(
         tuningsBySeat: [BotTuning],
         seed: UInt64,
-        coverage: DecisionCoverage? = nil, openBidDecision: OpenBidDecision? = nil
+        coverage: DecisionCoverage? = nil, timedBidSeat: Int? = nil, recordBidTime: ((Int, UInt64) -> Void)? = nil,
+        openBidDecision: OpenBidDecision? = nil
     ) -> SimulatedGameRun {
         let playerCount = tuningsBySeat.count
         var rng = SelfPlayRandomGenerator(seed: seed)
@@ -91,6 +92,8 @@ extension BotSelfPlayEvolutionEngine {
         var metrics = SimulationMetricsAccumulator(playerCount: playerCount)
         var match = SimulationMatch(playerCount: playerCount, initialDealer: Int.random(in: 0..<playerCount, using: &rng))
 
+        match.timedBidSeat = timedBidSeat
+        match.recordBidTime = recordBidTime
         match.openBidDecision = openBidDecision
 
         for (blockIndex, dealsInBlock) in blockDeals.enumerated() {

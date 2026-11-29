@@ -21,9 +21,14 @@ struct BotOpenBidObservation: Equatable {
     let declarations: [Declaration]
     let allowed: [Int]
     let forbidden: Int?
+    let hasCompletePublicInput: Bool
 
     init(hand: [Card], trump: Suit?, context: BotMatchContext, bids: [Int],
          blind: [Bool], answered: [Bool]) {
+        self.hasCompletePublicInput = bids.count == context.playerCount && blind.count == context.playerCount
+            && answered.count == context.playerCount && context.totalScores.count == context.playerCount
+            && context.premium != nil && bids.indices.contains(context.playerIndex)
+            && bids.indices.contains(context.dealerIndex)
         self.hand = hand.sorted()
         self.trump = trump
         self.context = context.beforeOpenBid()

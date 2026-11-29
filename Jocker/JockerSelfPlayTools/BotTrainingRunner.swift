@@ -130,12 +130,22 @@ struct BotTrainingRunner {
         let finalSeeds: [UInt64]
         let candidate: BotTuning
         let opponent: BotTuning
+        var openBidStudent: StudentSnapshot?
+        var validationTable: [BotDifficulty]?
 
         func validate(finalSeeds: [UInt64]) throws {
             guard self.scheduleVersion == BotSelfPlayEvolutionEngine.dealScheduleVersion else {
                 throw RunnerError.message("Unsupported deal schedule version")
             }
+            if self.candidate.openBidModel != nil || self.opponent.openBidModel != nil {
+                guard self.openBidStudent == .ridgeV1, self.validationTable == self.expectedTable else {
+                    throw RunnerError.message("Incompatible open-bid candidate metadata")
+                }
+            }
             try validateSeedPanels([self.evolutionSeeds, self.selectionSeeds, finalSeeds])
+        }
+        var expectedTable: [BotDifficulty] {
+            [self.candidate.difficulty] + Array(repeating: self.opponent.difficulty, count: max(0, self.validation.playerCount - 1))
         }
     }
 
@@ -228,6 +238,10 @@ struct BotTrainingRunner {
 
     static func main(arguments: [String]) -> Int32 {
         do {
+            if arguments.dropFirst().first == "--open-bid-parity" {
+                try self.verifyOpenBidParity(Array(arguments.dropFirst(2)))
+                return 0
+            }
             if arguments.dropFirst().first == "--open-bid-study" {
                 try self.runOpenBidStudy(Array(arguments.dropFirst(2)))
                 return 0
@@ -255,7 +269,8 @@ struct BotTrainingRunner {
         """
         Usage:
           scripts/train_bot_tuning.sh [options]
-          --open-bid-study baseline|teacher|label MATCH_SEED TEACHER_SEED SEAT hard|mixed ROLLOUTS OUTPUT.json
+          --open-bid-parity FIXTURES.json
+          --open-bid-study baseline|teacher|student|label MATCH_SEED TEACHER_SEED SEAT hard|mixed ROLLOUTS OUTPUT.json
 
         Purpose:
           Runs offline BotTuning self-play training and prints a summary plus
@@ -530,11 +545,15 @@ struct BotTrainingRunner {
         if invocation.abValidate || invocation.candidateOutput != nil {
             let output = URL(fileURLWithPath: invocation.candidateOutput ??
                 ".derivedData/bot-candidates/\(UUID().uuidString).json")
-            let snapshot = CandidateSnapshot(scheduleVersion: BotSelfPlayEvolutionEngine.dealScheduleVersion,
+            var snapshot = CandidateSnapshot(scheduleVersion: BotSelfPlayEvolutionEngine.dealScheduleVersion,
                 commit: ProcessInfo.processInfo.environment["JOCKER_SOURCE_COMMIT"] ?? "unknown",
                 command: arguments, training: config, validation: abValidationConfig,
                 evolutionSeeds: invocation.runSeeds, selectionSeeds: invocation.abValidationPrimarySeeds,
                 finalSeeds: invocation.abValidationHoldoutSeedList, candidate: tunedForOutput, opponent: baseTuning)
+            if tunedForOutput.openBidModel != nil || baseTuning.openBidModel != nil {
+                snapshot.openBidStudent = .ridgeV1
+                snapshot.validationTable = snapshot.expectedTable
+            }
             try FileManager.default.createDirectory(at: output.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(snapshot).write(to: output, options: .atomic)
             print("candidateSnapshot=\(output.path)")

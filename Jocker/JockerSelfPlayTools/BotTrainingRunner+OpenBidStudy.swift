@@ -2,7 +2,7 @@ import Foundation
 
 extension BotTrainingRunner {
     enum OpenBidMode: String, Codable {
-        case baseline, teacher, label
+        case baseline, teacher, label, student
     }
 
     struct OpenBidSample: Codable {
@@ -19,6 +19,27 @@ extension BotTrainingRunner {
         var actualTricks: Int?
     }
 
+    struct StudentSnapshot: Codable, Equatable {
+        let model: BotOpenBidModel
+        let features: Int
+        let modelSHA256: String
+        let weightsSHA256: String
+
+        static let ridgeV1 = Self(model: .ridgeV1, features: BotOpenBidModel.featureVersion,
+                                  modelSHA256: BotOpenBidModel.modelSHA256, weightsSHA256: BotOpenBidModel.weightsSHA256)
+    }
+
+    struct BidTime: Codable {
+        let cards: Int
+        let nanoseconds: UInt64
+    }
+
+    private static func openBidTunings(_ table: [BotDifficulty], seat: Int, student: StudentSnapshot?) -> [BotTuning] {
+        var tunings = table.map { BotTuning(difficulty: $0) }
+        tunings[seat].openBidModel = student?.model
+        return tunings
+    }
+
     struct OpenBidRun: Codable {
         let version: Int
         let scheduleVersion: Int
@@ -31,6 +52,8 @@ extension BotTrainingRunner {
         let rollouts: Int
         let samples: [OpenBidSample]
         let finalScores: [Int]
+        let student: StudentSnapshot?
+        let bidTimes: [BidTime]?
         let elapsedSeconds: Double
     }
 
@@ -44,16 +67,17 @@ extension BotTrainingRunner {
             try autoreleasepool {
                 let data = try Data(contentsOf: URL(fileURLWithPath: input))
                 let match = try JSONDecoder().decode(OpenBidRun.self, from: data)
-                guard match.version == 1, match.scheduleVersion == BotSelfPlayEvolutionEngine.dealScheduleVersion,
+                guard [1, 2].contains(match.version),
+                      match.student == (match.mode == .student ? StudentSnapshot.ridgeV1 : nil), match.scheduleVersion == BotSelfPlayEvolutionEngine.dealScheduleVersion,
                       match.table.count == 4, match.table.indices.contains(match.seat) else {
                     throw RunnerError.message("Incompatible open-bid recording at " + input)
                 }
                 var index = 0
                 var consistent = true
                 let run = BotSelfPlayEvolutionEngine.simulateFullMatch(
-                    tuningsBySeat: match.table.map { BotTuning(difficulty: $0) }, seed: match.seed
-                ) { observation, baseline, _ in
-                    guard match.mode != .baseline, observation.context.playerIndex == match.seat else { return baseline }
+                    tuningsBySeat: self.openBidTunings(match.table, seat: match.seat, student: match.student), seed: match.seed,
+                    openBidDecision: { observation, baseline, _ in
+                    guard match.mode == .teacher || match.mode == .label, observation.context.playerIndex == match.seat else { return baseline }
                     guard match.samples.indices.contains(index) else {
                         consistent = false
                         return baseline
@@ -66,7 +90,7 @@ extension BotTrainingRunner {
                         && sample.hand == observation.hand.map(\.description)
                         && sample.declarations == observation.declarations.map(\.value) && observation.allowed.contains(bid)
                     return bid
-                }
+                })
                 guard consistent, index == match.samples.count, run.outcome.totalScores == match.finalScores else {
                     throw RunnerError.message("Open-bid replay diverged at " + input)
                 }
@@ -84,7 +108,7 @@ extension BotTrainingRunner {
               let seed = UInt64(args[1]), let teacherSeed = UInt64(args[2]),
               let seat = Int(args[3]), (0..<4).contains(seat),
               ["hard", "mixed"].contains(args[4]), let count = Int(args[5]), count > 0 else {
-            throw RunnerError.message("Usage: --open-bid-study baseline|teacher|label MATCH_SEED TEACHER_SEED SEAT hard|mixed ROLLOUTS OUTPUT.json")
+            throw RunnerError.message("Usage: --open-bid-study baseline|teacher|student|label MATCH_SEED TEACHER_SEED SEAT hard|mixed ROLLOUTS OUTPUT.json")
         }
         var table = Array(repeating: BotDifficulty.hard, count: 4)
         if args[4] == "mixed" {
@@ -95,9 +119,12 @@ extension BotTrainingRunner {
         let start = ProcessInfo.processInfo.systemUptime
         var samples: [OpenBidSample] = []
         var ledger: ScoreManager?
-        let run = BotSelfPlayEvolutionEngine.simulateFullMatch(tuningsBySeat: table.map { BotTuning(difficulty: $0) },
-            seed: seed) { observation, baseline, match in
-                guard mode != .baseline, observation.context.playerIndex == seat else { return baseline }
+        let student: StudentSnapshot? = mode == .student ? .ridgeV1 : nil
+        var times: [BidTime] = []
+        let run = BotSelfPlayEvolutionEngine.simulateFullMatch(
+            tuningsBySeat: self.openBidTunings(table, seat: seat, student: student),
+            seed: seed, timedBidSeat: seat, recordBidTime: { times.append(BidTime(cards: $0, nanoseconds: $1)) }) { observation, baseline, match in
+                guard mode == .teacher || mode == .label, observation.context.playerIndex == seat else { return baseline }
                 ledger = match.scores
                 let estimate = teacher.estimate(observation, baseline: baseline, match: match)
                 samples.append(OpenBidSample(block: observation.context.blockNumber, round: observation.context.roundIndexInBlock,
@@ -112,10 +139,11 @@ extension BotTrainingRunner {
             let sample = samples[index]
             samples[index].actualTricks = ledger?.completedBlocks[sample.block - 1].roundResults[seat][sample.round].tricksTaken
         }
-        let result = OpenBidRun(version: 1, scheduleVersion: BotSelfPlayEvolutionEngine.dealScheduleVersion,
+        let result = OpenBidRun(version: 2, scheduleVersion: BotSelfPlayEvolutionEngine.dealScheduleVersion,
             sourceCommit: ProcessInfo.processInfo.environment["JOCKER_SOURCE_COMMIT"] ?? "unknown",
             mode: mode, seed: seed, teacherSeed: teacherSeed, seat: seat, table: table, rollouts: count,
-            samples: samples, finalScores: run.outcome.totalScores, elapsedSeconds: ProcessInfo.processInfo.systemUptime - start)
+            samples: samples, finalScores: run.outcome.totalScores, student: student, bidTimes: times,
+            elapsedSeconds: ProcessInfo.processInfo.systemUptime - start)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         try encoder.encode(result).write(to: URL(fileURLWithPath: args[6]), options: .atomic)
