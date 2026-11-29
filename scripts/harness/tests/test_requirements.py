@@ -168,6 +168,18 @@ none
         task.rename(task.with_name("PROD-001-continue.md"))
         self.assertTrue(any("obsolete task prefix" in e for e in self.errors()))
 
+    def test_task_prefix_is_reserved_for_existing_archived_ids(self):
+        task = self.task()
+        for name in ("tasks-ready/TASK-001-new.md", "implementation-plans/TASK-004-new.plan.md",
+                     "done/2026-11-29/TASK-004-new.md"):
+            with self.subTest(name=name):
+                path = self.write(f"backlog/{name}", task.read_text())
+                self.assertTrue(any("obsolete task prefix TASK" in e for e in self.errors()))
+                path.unlink()
+        self.write("backlog/done/2026-11-19/TASK-001-instruction-consistency.md",
+                   "- Статус: done\n- completed_at: 2026-11-19\n- completion_date_evidence: main integration\n")
+        self.assertEqual([], self.errors())
+
     def test_status_and_task_id_drift_are_detected(self):
         task = self.task()
         self.write("backlog/risky/JCR-001-duplicate.md", task.read_text())

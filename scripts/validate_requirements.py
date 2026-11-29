@@ -21,6 +21,8 @@ ACTIVE_TASK_DIRS = {
     "needs-clarification": ROOT / "backlog" / "needs-clarification",
     "implementation": ROOT / "backlog" / "implementation",
 }
+# Permanent IDs issued before technical tasks joined the JCR sequence.
+ARCHIVED_TASK_IDS = {"TASK-001", "TASK-002", "TASK-003"}
 ALLOWED_DOMAINS = {"SAVE", "HIST", "UI", "TRAIN", "ONLINE", "RULE", "BOT", "NFR"}
 ALLOWED_DECISIONS = {"предложено", "принято", "отклонено"}
 ALLOWED_IMPLEMENTATION_STATES = {"не начато", "частично", "реализовано"}
@@ -240,9 +242,16 @@ def validate_active_backlog(
         if match and match[1].startswith("PROD-"):
             errors.append(f"{relative(path)}: obsolete task prefix PROD; use JCR with the same number")
             continue
-        if not match or path.name.endswith(".plan.md"):
+        if not match:
             continue
         identifier = match[1]
+        if identifier.startswith("TASK-") and not (
+            identifier in ARCHIVED_TASK_IDS and path.is_relative_to(ROOT / "backlog" / "done")
+        ):
+            errors.append(f"{relative(path)}: obsolete task prefix TASK; use the next shared JCR number")
+            continue
+        if path.name.endswith(".plan.md"):
+            continue
         if identifier in identifiers:
             errors.append(f"{relative(path)}: duplicate task ID {identifier}")
         identifiers[identifier] = path

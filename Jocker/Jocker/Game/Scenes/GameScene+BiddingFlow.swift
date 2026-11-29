@@ -10,7 +10,7 @@ import SpriteKit
 extension GameScene {
     // MARK: - Bidding Flow
 
-    func startBiddingFlowIfNeeded() {
+    func startBiddingFlowIfNeeded(after dealAnimation: SKAction? = nil) {
         guard gameState.phase == .bidding else { return }
         guard !isRunningBiddingFlow else { return }
 
@@ -37,7 +37,7 @@ extension GameScene {
         self.flow.bids = self.sessionState.pendingBids
         self.flow.blindSelections = self.sessionState.pendingBlindSelections
         self.checkpoint()
-        self.scheduleResume(after: 0.35)
+        self.scheduleResume(after: 0.35, precedingAction: dealAnimation)
     }
 
     func processBiddingStep(order: [Int], step: Int) {

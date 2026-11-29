@@ -63,9 +63,11 @@ extension GameScene {
         self.updateDealButtonState()
     }
 
-    func scheduleResume(after delay: TimeInterval) {
+    func scheduleResume(after delay: TimeInterval, precedingAction: SKAction? = nil) {
         let generation = self.flowGeneration
-        self.run(.sequence([.wait(forDuration: delay), .run { [weak self] in
+        let pause = SKAction.wait(forDuration: delay)
+        let wait = precedingAction.map { SKAction.sequence([$0, pause]) } ?? pause
+        self.run(.sequence([wait, .run { [weak self] in
             guard let self, self.flowGeneration == generation else { return }
             self.resumeSessionFlow()
         }]), withKey: "sessionContinuation")

@@ -4,7 +4,8 @@ Read [root policy](../AGENTS.md), the [backlog workflow](README.md) and
 [requirements registry](../docs/requirements/README.md).
 Capture, triage, status reconciliation and planning do not authorize app changes.
 
-- Preserve source notes, permanent JCR/TASK IDs and append-only logs.
+- Assign every new task the next JCR ID in the shared backlog sequence, including
+  technical tasks. Preserve existing IDs, source notes and append-only logs.
 - Search active cards, plans and dated done directories for duplicates.
 - Card `- Статус:` matches its directory. Active cards contain `## Requirements`.
 - Use REQ relations, concrete behavior-preserving `none`, or `pending` only in
