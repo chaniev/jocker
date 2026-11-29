@@ -67,7 +67,7 @@ def load_game(directory, manifest, job):
                 "mode": job["mode"], "rollouts": manifest["rollouts"], "sourceCommit": manifest["source"],
                 "table": table, "version": 1}
     if (any(data[k] != value for k, value in expected.items())
-            or {s["block"] for s in data["samples"]} < {1, 2, 3} or len(data["finalScores"]) != 4):
+            or not {1, 2, 3}.issubset(s["block"] for s in data["samples"]) or len(data["finalScores"]) != 4):
         raise ValueError(f'Invalid recording for {job["seed"]}')
     return data
 
@@ -84,8 +84,8 @@ def label_game(directory, runner, manifest, job):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("phase", choices=["label", "fit", "all"])
-    parser.add_argument("--study", type=Path, required=True)
-    parser.add_argument("--runner", type=Path, required=True)
+    parser.add_argument("--study", type=Path)
+    parser.add_argument("--runner", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=12)
     args = parser.parse_args()
@@ -93,8 +93,12 @@ def main():
         parser.error("Worker count must be positive")
     directory = args.output.resolve()
     directory.mkdir(parents=True, exist_ok=True)
-    manifest = register(directory, args.study, args.runner)
-    if args.phase in ("all", "label"):
+    if args.phase == "fit":
+        manifest = read(directory / "protocol.json")
+    else:
+        if not args.study or not (args.study / "teacher-result.json").is_file() or not args.runner or not args.runner.is_file():
+            parser.error("Labeling needs the accepted teacher study directory and its frozen runner executable")
+        manifest = register(directory, args.study, args.runner)
         for split in PANEL_SIZES:
             (directory / split).mkdir(exist_ok=True)
         label = partial(label_game, directory, args.runner.resolve(), manifest)

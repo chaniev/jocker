@@ -24,6 +24,7 @@ or changing bot/runner code does not trigger training automatically.
 | Pipeline smoke (compile/baseline/evolution) | `make training-pipeline-smoke` |
 | Baseline snapshot | `make bot-baseline` (or `-smoke`) |
 | Paired open-bid teacher study | `make bot-open-bid-study` |
+| Train and freeze the open-bid student | `make bot-open-bid-student` |
 | A/B comparison | `make bot-compare` (or `-medium`/`-smoke`) |
 | Evolution scope validation | `make stage3-scope-validate` (+ `-medium`/`-smoke`) |
 | Parallel benchmark | `make stage5-benchmark` |
@@ -57,6 +58,16 @@ the mode, two seeds, seat, table, rollout count and output path.
 After qualification, `python3 scripts/run_open_bid_study.py --output <evidence-dir> --replay-fitness`
 replays the recorded choices, verifies all four final scores and exports the
 standard fitness breakdown for each table and arm.
+
+The student target takes `OPEN_BID_TEACHER_STUDY` (the qualified study directory),
+`OPEN_BID_TEACHER_RUNNER` (the exact frozen executable), and `OPEN_BID_STUDENT_OUTPUT`.
+It labels full games in the reserved training and selection panels and uses a
+separate set of games for rare cases. Set `OPEN_BID_WORKERS` to control labeling
+parallelism. `OPEN_BID_STUDENT_PHASE=label` collects and resumes records.
+`OPEN_BID_STUDENT_PHASE=fit` uses only the labeled output directory. The default
+`all` does both. The run produces `model.json`, its SHA-256, normalization and
+feature definitions, selection regret, rare-case costs and Swift parity fixtures.
+The final match panel is reserved for evaluating the frozen student.
 
 ## Acceptance gate for tuning replacement
 
