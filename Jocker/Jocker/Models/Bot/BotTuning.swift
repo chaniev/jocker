@@ -218,7 +218,11 @@ struct BotTuning: Codable, Hashable {
 
     static func live(difficulty: BotDifficulty) -> Self {
         var tuning = Self(difficulty: difficulty)
-        if difficulty == .hard { tuning.openBidModel = .ridgeV1 }
+        if difficulty == .hard {
+            tuning.openBidModel = .ridgeV1
+            // GameScene replaces the fallback seed with one derived from the persisted match ID.
+            tuning.endgameSearchSeed = 19
+        }
         return tuning
     }
 

@@ -39,6 +39,13 @@ final class BotEndgameSearchTests: XCTestCase {
         }
     }
 
+    func testLiveFactorySelectsEndgameSearchOnlyForHard() {
+        for difficulty in [BotDifficulty.easy, .normal, .hard] {
+            let tuning = GameEnvironment.live.makeBotTuning(difficulty)
+            XCTAssertEqual(tuning.endgameSearchSeed != nil, difficulty == .hard)
+        }
+    }
+
     func testOptInRequiresHardAtAFourPlayerIndividualTable() {
         for difficulty in [BotDifficulty.easy, .normal, .hard] {
             for (mode, count) in [(GameMode.freeForAll, 3), (.pairs, 4), (.freeForAll, 4)] {

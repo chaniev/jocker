@@ -80,7 +80,8 @@ final class GameSceneEndgameTests: XCTestCase {
         throw XCTSkip("Endgame timing is measured in Release")
         #else
         let stock = BotTuning(difficulty: .hard)
-        var candidate = stock
+        var candidate = GameEnvironment.live.makeBotTuning(.hard)
+        XCTAssertNotNil(candidate.endgameSearchSeed)
         candidate.endgameSearchSeed = self.replaySeed
         let services = [BotTurnStrategyService(tuning: stock), BotTurnStrategyService(tuning: candidate)]
         for stress in [false, true] {
