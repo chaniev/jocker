@@ -29,7 +29,8 @@ def register(out, phase, binary, pilot, study):
     if phase == "final":
         pilot_summary = read(pilot / "result.json")
         pilot_protocol = read(pilot / "protocol.json")
-        if pilot_protocol["binarySHA256"] != binary_hash or pilot_protocol.get("study", "endgame") != study:
+        if (pilot_protocol["phase"] != "pilot" or pilot_protocol["binarySHA256"] != binary_hash
+                or pilot_protocol.get("study", "endgame") != study):
             raise ValueError("Final runner differs from pilot")
         needed = max(2, math.ceil((2.802 * pilot_summary["hard"]["pairedSD"] / .02) ** 2))
         count = min(600, max(200, needed))

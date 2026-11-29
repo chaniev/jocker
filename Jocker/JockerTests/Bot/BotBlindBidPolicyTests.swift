@@ -32,6 +32,38 @@ final class BotBlindBidPolicyTests: XCTestCase {
         XCTAssertEqual(options, choices([true, true, true, false]))
     }
 
+    func testLivePresetKeepsEvaluatedBlindCandidateDisabled() {
+        for difficulty in [BotDifficulty.easy, .normal, .hard] {
+            XCTAssertNil(GameEnvironment.live.makeBotTuning(difficulty).blindSearchSeed)
+        }
+    }
+
+    func testSearchRespectsTableModeAndDifficultyAtTheBiddingEntryPoint() {
+        for difficulty in [BotDifficulty.easy, .normal, .hard] {
+            for (mode, count) in [(GameMode.freeForAll, 3), (.pairs, 4), (.freeForAll, 4)] {
+                let state = GameState(playerCount: count, gameMode: mode)
+                state.startGame()
+                state.restore(players: state.players, block: .fourth, round: 0, dealer: count - 1,
+                              currentPlayer: 0, phase: .bidding)
+                let scores = ScoreManager(playerCount: count, gameMode: mode)
+                var stock = BotTuning.live(difficulty: difficulty)
+                stock.blindSearchSeed = nil
+                var optedIn = stock
+                optedIn.blindSearchSeed = 20
+                let bids = Array(repeating: 0, count: count)
+                let blind = Array(repeating: false, count: count)
+                var searched = false
+                let bid = BotBiddingService(tuning: optedIn).preDealDecision(for: 0, state: state, scores: scores,
+                    bids: bids, blind: blind, record: { _, _ in searched = true })
+                XCTAssertEqual(searched, difficulty == .hard && mode == .freeForAll && count == 4)
+                if !searched {
+                    XCTAssertEqual(bid, BotBiddingService(tuning: stock).preDealDecision(for: 0, state: state,
+                        scores: scores, bids: bids, blind: blind))
+                }
+            }
+        }
+    }
+
     func testMakePreDealBlindBid_returnsNilForLeaderWithBigAdvantage() {
         let fixture = BotBlindBidPolicyTestFixture()
 

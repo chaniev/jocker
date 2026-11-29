@@ -58,6 +58,39 @@ final class GameSessionRestoreTests: XCTestCase {
         }
     }
 
+    func testRestoredBlindZeroSurvivesDealOpenBiddingAndScoresDouble() throws {
+        var snapshot = GameSessionTestFixture.snapshot()
+        snapshot.state.block = 4
+        snapshot.roundService.hasDealt = true
+        snapshot.flow.stage = .blind
+        snapshot.flow.order = [1, 2, 3, 0]
+        snapshot.flow.step = 4
+        snapshot.flow.bids = [0, 0, 0, 0]
+        snapshot.flow.answered = [true, true, true, true]
+        snapshot.flow.blindSelections = [false, true, false, false]
+        let scene = GameSessionTestFixture.scene()
+        try scene.restoreSession(GameSessionCodec().decode(GameSessionCodec().encode(snapshot)))
+        scene.continueBlindFlow()
+        XCTAssertEqual(scene.flow.stage, .bidding)
+        XCTAssertEqual(scene.flow.order, [2, 3, 0])
+        for _ in 0...3 { scene.processBiddingStep(order: scene.flow.order, step: scene.flow.step) }
+        XCTAssertEqual(scene.gameState.phase, .playing)
+        XCTAssertTrue(scene.gameState.players[1].isBidLockedBeforeDeal)
+        XCTAssertEqual(scene.gameState.players[1].currentBid, 0)
+        while scene.gameState.phase == .playing {
+            let player = scene.gameState.currentPlayer
+            let hand = scene.players[player].hand.cards
+            let card = try XCTUnwrap(hand.first { scene.trickNode.canPlayCard($0, fromHand: hand, trump: scene.currentTrump) })
+            _ = scene.players[player].hand.removeCard(card, animated: false)
+            scene.playCardOnTable(card, by: player)
+        }
+        let result = try XCTUnwrap(scene.scoreManager.currentBlockRoundResults[1].first)
+        XCTAssertTrue(result.isBlind)
+        XCTAssertEqual(result.bid, 0)
+        XCTAssertEqual(result.score, 2 * ScoreCalculator.calculateRoundScore(cardsInRound: 9, bid: 0,
+            tricksTaken: result.tricksTaken, isBlind: false))
+    }
+
     func testPartialTrumpHandsAndPendingSamplesRestorePassively() throws {
         let scene = GameSessionTestFixture.scene()
         self.prepareRound(scene)

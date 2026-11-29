@@ -69,10 +69,10 @@ final class BotBiddingService {
             return nil
         }
         let allowed = state.allowedBids(forPlayer: player, bids: bids)
-        let context = BotMatchContextBuilder.build(gameState: state, scoreManager: scores,
-                                                   playerIndex: player, playerCount: state.playerCount)
         func stock() -> Int? {
-            self.makePreDealBlindBid(playerIndex: player, dealerIndex: state.currentDealer,
+            let context = BotMatchContextBuilder.build(gameState: state, scoreManager: scores,
+                                                       playerIndex: player, playerCount: state.playerCount)
+            return self.makePreDealBlindBid(playerIndex: player, dealerIndex: state.currentDealer,
                 cardsInRound: state.currentCardsPerPlayer, allowedBlindBids: allowed, canChooseBlind: true,
                 totalScores: scores.totalScoresIncludingCurrentBlock, matchContext: context)
         }

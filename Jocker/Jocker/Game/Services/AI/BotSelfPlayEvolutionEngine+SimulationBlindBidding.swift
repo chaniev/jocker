@@ -59,7 +59,6 @@ extension BotSelfPlayEvolutionEngine {
                 eligibleWhenBehind[playerIndex] = true
             }
 
-            let context = match?.context(for: playerIndex)
             func decision(using service: BotBiddingService) -> Int? {
                 if let match {
                     let trace = match.blindTrace
@@ -74,8 +73,7 @@ extension BotSelfPlayEvolutionEngine {
                     cardsInRound: cardsInRound,
                     allowedBlindBids: allowedBlindBids,
                     canChooseBlind: true,
-                    totalScores: totalScoresIncludingCurrentBlock,
-                    matchContext: context
+                    totalScores: totalScoresIncludingCurrentBlock
                 )
             }
             let blindBid = decision(using: biddingServices[playerIndex])
