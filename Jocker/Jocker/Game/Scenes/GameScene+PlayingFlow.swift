@@ -116,7 +116,8 @@ extension GameScene {
                 matchContext: matchContext,
                 roundState: roundState,
                 actingPlayerIndex: playerIndex,
-                completedTricksInRound: completedTricksInRound
+                completedTricksInRound: completedTricksInRound,
+                blockHistory: self.scoreManager.currentBlockRoundResults
             )
         ) else {
             return

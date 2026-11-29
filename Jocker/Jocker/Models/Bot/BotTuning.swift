@@ -213,6 +213,15 @@ struct BotTuning: Codable, Hashable {
     /// Отсутствует в сохранённых настройках штатного бота.
     var openBidModel: BotOpenBidModel?
 
+    /// A nil seed selects the stock turn policy, independently of the open-bid model.
+    var endgameSearchSeed: UInt64?
+
+    static func live(difficulty: BotDifficulty) -> Self {
+        var tuning = Self(difficulty: difficulty)
+        if difficulty == .hard { tuning.openBidModel = .ridgeV1 }
+        return tuning
+    }
+
     /// Выбранный уровень пресета.
     /// Пример: `.hard` применяет более агрессивные коэффициенты и быстрые тайминги.
     let difficulty: BotDifficulty

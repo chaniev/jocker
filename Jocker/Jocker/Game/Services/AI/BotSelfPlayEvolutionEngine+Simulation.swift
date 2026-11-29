@@ -20,7 +20,14 @@ extension BotSelfPlayEvolutionEngine {
 
     typealias OpenBidDecision = (BotOpenBidObservation, Int, SimulationMatch) -> Int
 
+    struct TurnTrace {
+        let seat: Int
+        let record: (BotTurnStrategyService.BotTurnDecisionContext, BotEndgameSearch.Estimate,
+                     BotEndgameSearch.Move, [BotEndgameSearch.Move]) -> Void
+    }
+
     struct SimulationMatch {
+        var turnTrace: TurnTrace?
         var timedBidSeat: Int?
         var recordBidTime: ((Int, UInt64) -> Void)?
         var openBidDecision: OpenBidDecision?

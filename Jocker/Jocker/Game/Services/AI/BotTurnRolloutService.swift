@@ -121,7 +121,8 @@ struct BotTurnRolloutService {
         shouldChaseTrick: Bool,
         beliefState: BotBeliefState?,
         unseenCards: [Card],
-        remainingOpponentPlayerIndices: [Int]?
+        remainingOpponentPlayerIndices: [Int]?,
+        recordSearch: (([BotTurnCandidateRankingService.Move]) -> Void)? = nil
     ) -> [BotTurnCandidateRankingService.Evaluation] {
         guard !scoredCandidates.isEmpty else { return [] }
 
@@ -135,6 +136,7 @@ struct BotTurnRolloutService {
         }
 
         let selectedIndices = Set(topIndices.prefix(policy.topCandidateCount))
+        recordSearch?(topIndices.prefix(policy.topCandidateCount).map { scoredCandidates[$0].evaluation.move })
         let rolloutIterations = min(
             policy.maximumIterations,
             max(

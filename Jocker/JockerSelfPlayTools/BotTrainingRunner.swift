@@ -242,6 +242,10 @@ struct BotTrainingRunner {
                 try self.verifyOpenBidParity(Array(arguments.dropFirst(2)))
                 return 0
             }
+            if arguments.dropFirst().first == "--endgame-study" {
+                try self.runEndgameStudy(Array(arguments.dropFirst(2)))
+                return 0
+            }
             if arguments.dropFirst().first == "--open-bid-study" {
                 try self.runOpenBidStudy(Array(arguments.dropFirst(2)))
                 return 0
@@ -270,6 +274,7 @@ struct BotTrainingRunner {
         Usage:
           scripts/train_bot_tuning.sh [options]
           --open-bid-parity FIXTURES.json
+          --endgame-study stock|search MATCH_SEED SEARCH_SEED SEAT hard|mixed trace|quiet OUTPUT.json
           --open-bid-study baseline|teacher|student|label MATCH_SEED TEACHER_SEED SEAT hard|mixed ROLLOUTS OUTPUT.json
 
         Purpose:

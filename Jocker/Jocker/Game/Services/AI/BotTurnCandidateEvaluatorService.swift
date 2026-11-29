@@ -194,7 +194,8 @@ struct BotTurnCandidateEvaluatorService {
     }
 
     func bestMove(
-        context: DecisionContext
+        context: DecisionContext,
+        recordSearch: (([CandidateMove]) -> Void)? = nil
     ) -> (card: Card, jokerDecision: JokerPlayDecision)? {
         guard !context.handContext.legalCards.isEmpty else { return nil }
 
@@ -367,6 +368,7 @@ struct BotTurnCandidateEvaluatorService {
             context: context,
             scoredCandidates: scoredCandidates
         ) {
+            recordSearch?(scoredCandidates.map { $0.evaluation.move })
             finalEvaluations = endgameSolver.applyAdjustments(
                 to: scoredCandidates,
                 context: context,
@@ -387,8 +389,10 @@ struct BotTurnCandidateEvaluatorService {
                 shouldChaseTrick: shouldChaseTrick,
                 beliefState: beliefState,
                 unseenCards: unseen,
-                remainingOpponentPlayerIndices: remainingOpponentPlayerIndices
+                remainingOpponentPlayerIndices: remainingOpponentPlayerIndices, recordSearch: recordSearch
             )
+        } else {
+            recordSearch?([])
         }
 
         var best = finalEvaluations[0]

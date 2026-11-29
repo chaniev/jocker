@@ -2,7 +2,7 @@
 
 ## Metadata
 
-- source_task: [JCR-019](../tasks-ready/JCR-019-endgame-play.md)
+- source_task: [JCR-019](../implementation/JCR-019-endgame-play.md)
 - requirements: REQ-BOT-003 (implements), REQ-BOT-001 (constrains), REQ-SAVE-001 (constrains)
 - branch: codex/JCR-019-endgame-play
 - readiness: yes

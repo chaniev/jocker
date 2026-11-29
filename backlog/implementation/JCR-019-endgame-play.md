@@ -1,6 +1,6 @@
 # JCR-019 Розыгрыш последних взяток
 
-- Статус: tasks-ready
+- Статус: implementation
 - Создано: 2026-11-29
 - [План реализации и проверки](../implementation-plans/JCR-019-endgame-play.plan.md)
 

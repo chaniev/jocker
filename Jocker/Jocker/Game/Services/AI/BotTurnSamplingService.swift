@@ -84,7 +84,9 @@ struct BotTurnSamplingService {
         }
     }
 
-    struct DeterministicRNG {
+    struct DeterministicRNG: RandomNumberGenerator {
+        mutating func next() -> UInt64 { self.nextUInt64() }
+
         private var state: UInt64
 
         init(seed: UInt64) {

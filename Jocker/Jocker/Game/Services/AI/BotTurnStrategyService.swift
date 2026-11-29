@@ -23,6 +23,8 @@ final class BotTurnStrategyService {
         let actingPlayerIndex: Int?
         let completedTricksInRound: [[PlayedTrickCard]]
 
+        let blockHistory: [[RoundResult]]
+
         init(
             handCards: [Card],
             trick: BotTurnCardHeuristicsService.TrickSnapshot,
@@ -35,8 +37,10 @@ final class BotTurnStrategyService {
             matchContext: BotMatchContext? = nil,
             roundState: BotMatchContext.RoundSnapshot? = nil,
             actingPlayerIndex: Int? = nil,
-            completedTricksInRound: [[PlayedTrickCard]] = []
+            completedTricksInRound: [[PlayedTrickCard]] = [],
+            blockHistory: [[RoundResult]] = []
         ) {
+            self.blockHistory = blockHistory
             self.handCards = handCards
             self.trick = trick
             self.trump = trump
@@ -65,6 +69,7 @@ final class BotTurnStrategyService {
         }
     }
 
+    private let endgameSearch: BotEndgameSearch?
     private let tuning: BotTuning
     private let cardHeuristics: BotTurnCardHeuristicsService
     private let roundProjection: BotTurnRoundProjectionService
@@ -75,6 +80,7 @@ final class BotTurnStrategyService {
         let cardHeuristics = BotTurnCardHeuristicsService(tuning: tuning)
         let roundProjection = BotTurnRoundProjectionService(tuning: tuning)
         let candidateRanking = BotTurnCandidateRankingService(tuning: tuning)
+        self.endgameSearch = tuning.endgameSearchSeed != nil && tuning.difficulty == .hard ? .init(tuning: tuning) : nil
         self.tuning = tuning
         self.cardHeuristics = cardHeuristics
         self.roundProjection = roundProjection
@@ -120,9 +126,16 @@ final class BotTurnStrategyService {
     }
 
     func makeTurnDecision(
-        context: BotTurnDecisionContext
+        context: BotTurnDecisionContext,
+        recordSearch: ((BotEndgameSearch.Estimate, BotTurnCandidateRankingService.Move) -> Void)? = nil,
+        recordStockSearch: (([BotTurnCandidateRankingService.Move]) -> Void)? = nil
     ) -> (card: Card, jokerDecision: JokerPlayDecision)? {
         guard let resolvedContext = resolveDecisionContext(context) else { return nil }
+
+        let search = (context.handCards.count <= 3 && context.matchContext?.gameMode == .freeForAll
+                      && context.matchContext?.playerCount == 4) ? self.endgameSearch : nil
+        let moves = search?.actions(hand: context.handCards, trick: context.trick.playedCards, trump: context.trump) ?? []
+        if moves.count == 1 { return (moves[0].card, moves[0].decision) }
 
         if let bestMove = candidateEvaluator.bestMove(
             context: .init(
@@ -139,8 +152,15 @@ final class BotTurnStrategyService {
                 roundState: resolvedContext.request.roundState,
                 actingPlayerIndex: resolvedContext.request.actingPlayerIndex,
                 completedTricksInRound: resolvedContext.request.completedTricksInRound
-            )
+            ), recordSearch: recordStockSearch
         ) {
+            let stock = BotTurnCandidateRankingService.Move(card: bestMove.card, decision: bestMove.jokerDecision)
+            if let search, let seed = self.tuning.endgameSearchSeed,
+               let estimate = search.estimate(context, moves: moves, baseline: stock, seed: seed) {
+                recordSearch?(estimate, stock)
+                let best = moves[estimate.chosen]
+                return (best.card, best.decision)
+            }
             return bestMove
         }
 

@@ -189,7 +189,8 @@ extension BotSelfPlayEvolutionEngine {
         return .init(handCards: hand, trick: trick, trump: trump, bid: round.bids[player],
                      tricksTaken: round.tricksTaken[player], cardsInRound: cardsInRound, playerCount: round.bids.count,
                      isBlind: round.isBlindBid[player], matchContext: context, roundState: context?.round ?? round,
-                     actingPlayerIndex: player, completedTricksInRound: completedTricks)
+                     actingPlayerIndex: player, completedTricksInRound: completedTricks,
+                     blockHistory: match?.scores.currentBlockRoundResults ?? [])
     }
 
     static func playRound(
@@ -233,7 +234,12 @@ extension BotSelfPlayEvolutionEngine {
                     let request = turnRequest(player: player, hand: playerHand, trick: trick, trump: trump,
                                               cardsInRound: cardsInRound, round: round, match: match,
                                               completedTricks: completedTricksInRound)
-                    let strategyMove = turnServices[player].makeTurnDecision(context: request)
+                    let trace = match?.turnTrace
+                    var searched: [BotTurnCandidateRankingService.Move] = []
+                    let observing = trace?.seat == player && playerHand.count <= 3
+                    let strategyMove = turnServices[player].makeTurnDecision(context: request,
+                        recordSearch: observing ? { estimate, stock in trace?.record(request, estimate, stock, searched) } : nil,
+                        recordStockSearch: observing ? { searched = $0 } : nil)
                     if let coverage, coverage.candidateSeat == player {
                         for variant in coverage.variants where ["turn", "ranking", "rollout", "endgame", "opponent", "joker", "phase"].contains(variant.name) {
                             let shadow = variant.hasDelta ? variant.turn.makeTurnDecision(context: request) : strategyMove
