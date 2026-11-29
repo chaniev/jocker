@@ -31,8 +31,10 @@ enum GameSessionTestFixture {
         return snapshot
     }
 
-    static func scene(slot: GameSessionSlot = .fourPlayersFreeForAll) -> GameScene {
-        let scene = GameScene(size: CGSize(width: 1200, height: 800), inputConfiguration: self.snapshot(slot: slot).configuration)
+    static func scene(slot: GameSessionSlot = .fourPlayersFreeForAll,
+                      configuration: GameSceneInputConfiguration? = nil, environment: GameEnvironment = .live) -> GameScene {
+        let scene = GameScene(size: CGSize(width: 1200, height: 800),
+                              inputConfiguration: configuration ?? self.snapshot(slot: slot).configuration, environment: environment)
         scene.gameState.startGame()
         scene.trickNode = TrickNode(rendersCards: false)
         scene.players = (0..<slot.playerCount).map { index in
