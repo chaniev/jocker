@@ -28,7 +28,7 @@ final class JockerUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["player_count_3_button"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["player_count_4_button"].isHittable)
-        let menu = XCTAttachment(screenshot: app.screenshot())
+        let menu = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         menu.name = "Main menu"
         menu.lifetime = .keepAlways
         self.add(menu)
